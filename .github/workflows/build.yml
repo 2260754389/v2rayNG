@@ -99,6 +99,14 @@ jobs:
         fileName: "android_keystore.jks"
         encodedString: ${{ secrets.APP_KEYSTORE_BASE64 }}
 
+    - name: Verify Keystore
+      env:
+        KEYSTORE_PASSWORD: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+      run: |
+        KEYSTORE_FILE="${{ steps.android_keystore.outputs.filePath }}"
+        test -s "$KEYSTORE_FILE"
+        keytool -list -storetype PKCS12 -keystore "$KEYSTORE_FILE" -storepass:env KEYSTORE_PASSWORD
+
     - name: Build APK
       run: |
         cd ${{ github.workspace }}/V2rayNG
