@@ -313,7 +313,7 @@ fun MainScreen(
                             isRunning = isRunning,
                             isDarkTheme = true,
                             onAction = onAction,
-                            modifier = Modifier.width(200.dp)
+                            modifier = Modifier.width(220.dp)
                         )
                     }
                 }
