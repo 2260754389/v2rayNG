@@ -93,19 +93,19 @@ jobs:
         java-version: '21'
 
     - name: Decode Keystore
-      uses: timheuer/base64-to-file@v2.0.0
-      id: android_keystore
-      with:
-        fileName: "android_keystore.jks"
-        encodedString: ${{ secrets.APP_KEYSTORE_BASE64 }}
+      env:
+        APP_KEYSTORE_BASE64: ${{ secrets.APP_KEYSTORE_BASE64 }}
+      run: |
+        test -n "$APP_KEYSTORE_BASE64"
+        printf '%s' "$APP_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/android_keystore.p12"
+        test -s "$RUNNER_TEMP/android_keystore.p12"
+        sha256sum "$RUNNER_TEMP/android_keystore.p12"
 
     - name: Verify Keystore
       env:
         KEYSTORE_PASSWORD: ${{ secrets.APP_KEYSTORE_PASSWORD }}
       run: |
-        KEYSTORE_FILE="${{ steps.android_keystore.outputs.filePath }}"
-        test -s "$KEYSTORE_FILE"
-        keytool -list -storetype PKCS12 -keystore "$KEYSTORE_FILE" -storepass:env KEYSTORE_PASSWORD
+        keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/android_keystore.p12" -storepass:env KEYSTORE_PASSWORD
 
     - name: Build APK
       run: |
