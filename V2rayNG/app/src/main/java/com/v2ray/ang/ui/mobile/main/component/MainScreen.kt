@@ -273,7 +273,7 @@ fun MainScreen(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp)
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -287,7 +287,7 @@ fun MainScreen(
                         Text("极速 · 稳定 · 安全", color = Color(0xFF9BCBFF), style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(22.dp))
                 FlowRing(isRunning = isRunning) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -317,7 +317,7 @@ fun MainScreen(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(18.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TrafficMetric("下载带宽", "1000M（最高）", Modifier.weight(1f))
                     TrafficMetric("上传带宽", "1000M（最高）", Modifier.weight(1f))
@@ -361,35 +361,83 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isRunning) 2600 else 5200, easing = LinearEasing),
+            animation = tween(durationMillis = if (isRunning) 2200 else 4800, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "ring-rotation"
     )
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(244.dp)) {
-        Canvas(modifier = Modifier.size(244.dp)) {
-            val stroke = 5.dp.toPx()
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(304.dp)) {
+        Canvas(modifier = Modifier.size(304.dp)) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val radius = size.minDimension / 2f
             drawCircle(
-                color = Color(0xFF4A3A19),
-                radius = size.minDimension / 2 - stroke,
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0x553A5BFF), Color(0x22202C75), Color.Transparent),
+                    center = center,
+                    radius = radius
+                ),
+                radius = radius,
+                center = center
+            )
+            drawCircle(
+                color = Color(0x553A8BFF),
+                radius = radius * .88f,
+                style = Stroke(width = 1.dp.toPx())
+            )
+            drawCircle(
+                color = Color(0x665A3DAB),
+                radius = radius * .78f,
                 style = Stroke(width = 2.dp.toPx())
             )
+            drawCircle(
+                color = Color(0x66FFD76A),
+                radius = radius * .70f,
+                style = Stroke(width = 1.dp.toPx())
+            )
+            val stroke = 6.dp.toPx()
             drawArc(
-                color = Color(0xFFFFD76A),
+                brush = Brush.sweepGradient(
+                    listOf(Color(0xFF00E5FF), Color(0xFF7865FF), Color(0xFFFFD76A), Color(0xFF00E5FF)),
+                    center = center
+                ),
                 startAngle = rotation,
                 sweepAngle = 112f,
                 useCenter = false,
+                topLeft = Offset(stroke, stroke),
+                size = androidx.compose.ui.geometry.Size(size.width - stroke * 2, size.height - stroke * 2),
                 style = Stroke(width = stroke, cap = StrokeCap.Round)
             )
             drawArc(
-                color = Color(0xFF9A7025),
-                startAngle = rotation + 180f,
-                sweepAngle = 72f,
+                color = Color(0xFF9A78FF),
+                startAngle = rotation + 165f,
+                sweepAngle = 76f,
                 useCenter = false,
+                topLeft = Offset(18.dp.toPx(), 18.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size(size.width - 36.dp.toPx(), size.height - 36.dp.toPx()),
+                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = Color(0xFFFFD76A),
+                startAngle = rotation + 265f,
+                sweepAngle = 38f,
+                useCenter = false,
+                topLeft = Offset(27.dp.toPx(), 27.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size(size.width - 54.dp.toPx(), size.height - 54.dp.toPx()),
                 style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
             )
         }
-        content()
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(238.dp)
+                .background(
+                    Brush.radialGradient(listOf(Color(0xFF202B62), Color(0xFF101735), Color(0xFF080D20))),
+                    RoundedCornerShape(120.dp)
+                )
+                .border(1.dp, Color(0x6655DFFF), RoundedCornerShape(120.dp))
+        ) {
+            content()
+        }
     }
 }
 
