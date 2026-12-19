@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -48,10 +49,14 @@ fun NightGlowLicenseGate() {
     }
     var card by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(true) }
 
     LaunchedEffect(context) {
-        snapshot = withContext(Dispatchers.IO) { NightGlowLicenseManager.refresh(context) }
+        try {
+            snapshot = withContext(Dispatchers.IO) { NightGlowLicenseManager.refresh(context) }
+        } finally {
+            busy = false
+        }
         while (true) {
             delay(1_000L)
             snapshot = withContext(Dispatchers.IO) { NightGlowLicenseManager.cached(context) }
@@ -91,56 +96,64 @@ fun NightGlowLicenseGate() {
                 ) {
                     Text(stringResource(R.string.nightglow_license_title))
                     Text(stringResource(R.string.nightglow_license_desc))
-                    if (snapshot.activated) {
-                        Text(stringResource(R.string.nightglow_license_needs_network))
-                    }
-                    OutlinedTextField(
-                        value = card,
-                        onValueChange = { card = it.uppercase(Locale.ROOT) },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !busy,
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.nightglow_license_hint)) }
-                    )
-                    if (message.isNotBlank()) Text(message)
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                busy = true
-                                message = ""
-                                val result = withContext(Dispatchers.IO) {
-                                    NightGlowLicenseManager.activate(context, card)
-                                }
-                                snapshot = result.snapshot
-                                message = result.error?.let { context.getString(it.toResource()) }.orEmpty()
-                                if (snapshot.valid) card = ""
-                                busy = false
-                            }
-                        },
-                        enabled = !busy && card.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (busy) CircularProgressIndicator()
-                        else Text(stringResource(R.string.nightglow_license_activate))
-                    }
-                    if (snapshot.activated) {
+                    if (busy) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator()
+                            Text(stringResource(R.string.nightglow_license_checking))
+                        }
+                    } else {
+                        if (snapshot.activated) {
+                            Text(stringResource(R.string.nightglow_license_needs_network))
+                        }
+                        OutlinedTextField(
+                            value = card,
+                            onValueChange = { card = it.uppercase(Locale.ROOT) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.nightglow_license_hint)) }
+                        )
+                        if (message.isNotBlank()) Text(message)
                         Button(
                             onClick = {
                                 scope.launch {
                                     busy = true
-                                    snapshot = withContext(Dispatchers.IO) {
-                                        NightGlowLicenseManager.refresh(context)
+                                    message = ""
+                                    val result = withContext(Dispatchers.IO) {
+                                        NightGlowLicenseManager.activate(context, card)
                                     }
-                                    if (!snapshot.valid) {
-                                        message = context.getString(R.string.nightglow_license_needs_network)
-                                    }
+                                    snapshot = result.snapshot
+                                    message = result.error?.let { context.getString(it.toResource()) }.orEmpty()
+                                    if (snapshot.valid) card = ""
                                     busy = false
                                 }
                             },
-                            enabled = !busy,
+                            enabled = card.isNotBlank(),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(stringResource(R.string.nightglow_license_recheck))
+                            if (busy) CircularProgressIndicator()
+                            else Text(stringResource(R.string.nightglow_license_activate))
+                        }
+                        if (snapshot.activated) {
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        snapshot = withContext(Dispatchers.IO) {
+                                            NightGlowLicenseManager.refresh(context)
+                                        }
+                                        if (!snapshot.valid) {
+                                            message = context.getString(R.string.nightglow_license_needs_network)
+                                        }
+                                        busy = false
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(stringResource(R.string.nightglow_license_recheck))
+                            }
                         }
                     }
                 }
