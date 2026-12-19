@@ -726,16 +726,19 @@ object CoreConfigManager {
      */
     private fun applySpeedDisabled(v2rayConfig: V2rayConfig) {
         if (v2rayConfig.stats == null) {
-            v2rayConfig.stats = V2rayConfig.StatsBean()
+            v2rayConfig.stats = JsonObject()
         }
-        val policy = v2rayConfig.policy ?: V2rayConfig.PolicyBean().also {
+        val policy = v2rayConfig.policy ?: V2rayConfig.PolicyBean(
+            levels = emptyMap(),
+            system = JsonObject()
+        ).also {
             v2rayConfig.policy = it
         }
-        val system = policy.system ?: V2rayConfig.PolicyBean.SystemBean().also {
+        val system = policy.system as? JsonObject ?: JsonObject().also {
             policy.system = it
         }
-        system.statsOutboundUplink = true
-        system.statsOutboundDownlink = true
+        system.addProperty("statsOutboundUplink", true)
+        system.addProperty("statsOutboundDownlink", true)
     }
 
     /*
