@@ -14,6 +14,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.dto.GroupMapItem
@@ -220,7 +221,35 @@ class MainViewModel(
     init {
         registerServiceReceiver()
         collectServiceEvents()
+        installNightGlowDefaultProfile()
         setupGroupTab()
+    }
+
+    /**
+     * Imports the bundled NightGlow profile once on a clean install.
+     * The URI is supplied only at build time through a private CI secret.
+     */
+    private fun installNightGlowDefaultProfile() {
+        if (MmkvManager.decodeSettingsBool(NIGHTGLOW_DEFAULT_IMPORTED_KEY)) return
+        val bundledUri = BuildConfig.NIGHTGLOW_VMESS_URI
+        if (bundledUri.isBlank()) return
+
+        if (MmkvManager.decodeAllServerList().isNotEmpty()) {
+            MmkvManager.encodeSettings(NIGHTGLOW_DEFAULT_IMPORTED_KEY, true)
+            return
+        }
+
+        val (count, _) = AngConfigManager.importBatchConfig(
+            bundledUri,
+            AppConfig.DEFAULT_SUBSCRIPTION_ID,
+            true
+        )
+        if (count > 0) {
+            MmkvManager.decodeServerList(AppConfig.DEFAULT_SUBSCRIPTION_ID)
+                .firstOrNull()
+                ?.let(MmkvManager::setSelectServer)
+            MmkvManager.encodeSettings(NIGHTGLOW_DEFAULT_IMPORTED_KEY, true)
+        }
     }
 
     private fun collectServiceEvents() {
@@ -1202,6 +1231,7 @@ class MainViewModel(
 
     private companion object {
         const val SEARCH_QUERY_KEY = "main_search_query"
+        const val NIGHTGLOW_DEFAULT_IMPORTED_KEY = "nightglow_default_profile_imported"
         const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
     }
 }
