@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - master
+      - branding/nightglow-vpn
 
 permissions:
   contents: read
