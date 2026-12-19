@@ -32,12 +32,12 @@ fun MainBottomBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         FloatingActionButton(
             onClick = { onAction(MainAction.ToggleService) },
-            modifier = Modifier.size(136.dp),
+            modifier = Modifier.size(168.dp),
             shape = CircleShape,
             containerColor = if (isRunning) Color(0xFF24211A) else Color(0xFFD4AF37),
             contentColor = if (isRunning) Color(0xFFD4AF37) else Color(0xFF090909)
@@ -48,7 +48,7 @@ fun MainBottomBar(
                 contentDescription = stringResource(
                     if (isRunning) R.string.acc_stop else R.string.acc_start
                 ),
-                modifier = Modifier.size(54.dp),
+                modifier = Modifier.size(68.dp),
                 tint = if (isRunning) Color(0xFFD4AF37) else Color(0xFF090909)
             )
         }
