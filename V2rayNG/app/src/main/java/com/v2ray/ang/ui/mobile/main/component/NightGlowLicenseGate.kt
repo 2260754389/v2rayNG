@@ -76,8 +76,12 @@ fun NightGlowLicenseGate() {
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(stringResource(R.string.nightglow_license_expiry, formatExpiry(snapshot.expiresAt)))
-                    Text(stringResource(R.string.nightglow_license_remaining, formatRemaining(snapshot.remainingSeconds)))
+                    if (snapshot.permanent) {
+                        Text(stringResource(R.string.nightglow_license_permanent))
+                    } else {
+                        Text(stringResource(R.string.nightglow_license_expiry, formatExpiry(snapshot.expiresAt)))
+                        Text(stringResource(R.string.nightglow_license_remaining, formatRemaining(snapshot.remainingSeconds)))
+                    }
                 }
             }
         }
