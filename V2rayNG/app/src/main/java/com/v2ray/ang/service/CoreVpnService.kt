@@ -40,7 +40,7 @@ class CoreVpnService : VpnService(), ServiceControl {
     private val licenseExpiryCheck = object : Runnable {
         override fun run() {
             if (!isRunning) return
-            if (NightGlowLicenseManager.cachedRemainingSeconds() <= 0L) {
+            if (NightGlowLicenseManager.cachedRemainingSeconds() == 0L) {
                 LogUtil.w(AppConfig.TAG, "StartCore-VPN: License expired; stopping VPN")
                 stopAllService()
             } else {
