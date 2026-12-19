@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,9 +52,11 @@ fun NightGlowLicenseGate() {
     var card by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(true) }
+    var popupSettings by remember { mutableStateOf<NightGlowLicenseManager.PopupSettings?>(null) }
 
     LaunchedEffect(context) {
         try {
+            popupSettings = withContext(Dispatchers.IO) { NightGlowLicenseManager.fetchPopupSettings(context) }
             snapshot = withContext(Dispatchers.IO) { NightGlowLicenseManager.refresh(context) }
         } finally {
             busy = false
@@ -62,6 +66,18 @@ fun NightGlowLicenseGate() {
             snapshot = withContext(Dispatchers.IO) { NightGlowLicenseManager.cached(context) }
         }
     }
+
+    val popup = popupSettings ?: NightGlowLicenseManager.PopupSettings(
+        context.getString(R.string.nightglow_license_title),
+        context.getString(R.string.nightglow_license_desc),
+        context.getString(R.string.nightglow_license_hint),
+        context.getString(R.string.nightglow_license_activate),
+        "#FFFFFF", "#EAF3FF", "#FFFFFF", "#FFFFFF"
+    )
+    val titleColor = popup.titleColor.toComposeColor()
+    val descriptionColor = popup.descriptionColor.toComposeColor()
+    val inputColor = popup.inputColor.toComposeColor()
+    val buttonTextColor = popup.buttonTextColor.toComposeColor()
 
     if (snapshot.valid) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -98,8 +114,8 @@ fun NightGlowLicenseGate() {
                     modifier = Modifier.padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(stringResource(R.string.nightglow_license_title))
-                    Text(stringResource(R.string.nightglow_license_desc))
+                    Text(popup.title, color = titleColor)
+                    Text(popup.description, color = descriptionColor)
                     if (busy) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -117,7 +133,14 @@ fun NightGlowLicenseGate() {
                             onValueChange = { card = it.uppercase(Locale.ROOT) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            label = { Text(stringResource(R.string.nightglow_license_hint)) }
+                            label = { Text(popup.hint, color = inputColor) },
+                            colors = TextFieldDefaults.colors(
+                                focusedTextColor = inputColor,
+                                unfocusedTextColor = inputColor,
+                                focusedLabelColor = inputColor,
+                                unfocusedLabelColor = inputColor,
+                                cursorColor = inputColor
+                            )
                         )
                         if (message.isNotBlank()) Text(message)
                         Button(
@@ -135,10 +158,11 @@ fun NightGlowLicenseGate() {
                                 }
                             },
                             enabled = card.isNotBlank(),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(contentColor = buttonTextColor)
                         ) {
                             if (busy) CircularProgressIndicator()
-                            else Text(stringResource(R.string.nightglow_license_activate))
+                            else Text(popup.activateButton, color = buttonTextColor)
                         }
                         if (snapshot.activated) {
                             Button(
@@ -184,3 +208,8 @@ private fun formatRemaining(seconds: Long): String {
     val remainder = seconds % 60L
     return "%02d:%02d:%02d".format(Locale.getDefault(), hours, minutes, remainder)
 }
+
+
+private fun String.toComposeColor(): Color = runCatching {
+    Color(android.graphics.Color.parseColor(this))
+}.getOrDefault(Color.White)
