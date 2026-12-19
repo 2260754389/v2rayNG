@@ -8,6 +8,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.util.LogUtil
 import org.json.JSONObject
 import java.net.HttpURLConnection
+import java.net.HttpURLConnection.HTTP_OK
 import java.net.URL
 import java.util.Locale
 import java.util.UUID
@@ -34,6 +35,80 @@ object NightGlowLicenseManager {
     )
 
     data class ActivationResult(val snapshot: Snapshot, val error: ActivationError?)
+
+    data class PopupSettings(
+        val title: String,
+        val description: String,
+        val hint: String,
+        val activateButton: String,
+        val titleColor: String,
+        val descriptionColor: String,
+        val inputColor: String,
+        val buttonTextColor: String
+    )
+
+    private fun defaultPopupSettings(context: Context) = PopupSettings(
+        title = context.getString(com.v2ray.ang.R.string.nightglow_license_title),
+        description = context.getString(com.v2ray.ang.R.string.nightglow_license_desc),
+        hint = context.getString(com.v2ray.ang.R.string.nightglow_license_hint),
+        activateButton = context.getString(com.v2ray.ang.R.string.nightglow_license_activate),
+        titleColor = "#FFFFFF",
+        descriptionColor = "#EAF3FF",
+        inputColor = "#FFFFFF",
+        buttonTextColor = "#FFFFFF"
+    )
+
+    /** Fetches public popup copy/style settings; cached values remain available offline. */
+    fun fetchPopupSettings(context: Context): PopupSettings {
+        val prefs = context.getSharedPreferences("nightglow_remote_settings", Context.MODE_PRIVATE)
+        val fallback = defaultPopupSettings(context)
+        fun fromJson(json: JSONObject) = PopupSettings(
+            title = json.optString("title", fallback.title).ifBlank { fallback.title },
+            description = json.optString("description", fallback.description).ifBlank { fallback.description },
+            hint = json.optString("hint", fallback.hint).ifBlank { fallback.hint },
+            activateButton = json.optString("activate_button", fallback.activateButton).ifBlank { fallback.activateButton },
+            titleColor = safeHex(json.optString("title_color"), fallback.titleColor),
+            descriptionColor = safeHex(json.optString("description_color"), fallback.descriptionColor),
+            inputColor = safeHex(json.optString("input_color"), fallback.inputColor),
+            buttonTextColor = safeHex(json.optString("button_text_color"), fallback.buttonTextColor)
+        )
+        val cached = runCatching {
+            prefs.getString("popup_json", null)?.let(::JSONObject)?.let(::fromJson)
+        }.getOrNull()
+        return try {
+            val connection = (URL("$API_BASE/api/app-settings").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 4_000
+                readTimeout = 4_000
+                setRequestProperty("Accept", "application/json")
+            }
+            val remote = try {
+                if (connection.responseCode != HTTP_OK) null
+                else connection.inputStream.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+            } finally {
+                connection.disconnect()
+            }
+            val settings = remote?.takeIf { it.optBoolean("ok") }?.optJSONObject("settings")?.let(::fromJson)
+            if (settings != null) {
+                val json = JSONObject()
+                    .put("title", settings.title)
+                    .put("description", settings.description)
+                    .put("hint", settings.hint)
+                    .put("activate_button", settings.activateButton)
+                    .put("title_color", settings.titleColor)
+                    .put("description_color", settings.descriptionColor)
+                    .put("input_color", settings.inputColor)
+                    .put("button_text_color", settings.buttonTextColor)
+                prefs.edit().putString("popup_json", json.toString()).apply()
+                settings
+            } else cached ?: fallback
+        } catch (_: Exception) {
+            cached ?: fallback
+        }
+    }
+
+    private fun safeHex(value: String?, fallback: String): String =
+        value?.takeIf { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) }?.uppercase(Locale.ROOT) ?: fallback
     private val stateLock = Any()
     private data class ServerReply(val httpCode: Int, val body: JSONObject)
 
@@ -171,6 +246,7 @@ object NightGlowLicenseManager {
             state.put("token", reply.body.getString("token"))
             state.put("server_time", reply.body.getLong("server_time"))
             state.put("expires_at", reply.body.getLong("expires_at"))
+            state.put("permanent", reply.body.optBoolean("permanent", reply.body.optLong("expires_at", 0L) == 0L))
             state.put("elapsed_at", requestElapsed)
             state.put("boot_count", currentBootCount(context))
             writeState(state)
