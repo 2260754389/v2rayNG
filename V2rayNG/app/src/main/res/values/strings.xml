@@ -606,4 +606,6 @@
     <string name="action_more">More</string>
     <string name="action_clear">Clear</string>
     <string name="connection_connected_tv">Connected</string>
+    <string name="nightglow_license_checking">正在验证卡密…</string>
+    <string name="nightglow_license_permanent">永久有效</string>
 </resources>
