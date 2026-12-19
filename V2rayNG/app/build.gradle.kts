@@ -133,6 +133,12 @@ kotlin {
 androidComponents {
     onVariants { variant ->
         val isFdroid = variant.productFlavors.any { it.first == "distribution" && it.second == "fdroid" }
+        // Inject the private default node from a GitHub Actions secret; never commit it to source.
+        val nightGlowVmessUri = providers.environmentVariable("NIGHTGLOW_VMESS_URI").orElse("").get()
+        checkNotNull(variant.buildConfigFields) { "BuildConfig must be enabled for \${variant.name}" }.put(
+            "NIGHTGLOW_VMESS_URI",
+            BuildConfigField("String", "\"$nightGlowVmessUri\"", null)
+        )
         val distribution = if (isFdroid) "F-Droid" else "Play Store"
         checkNotNull(variant.buildConfigFields) { "BuildConfig must be enabled for ${variant.name}" }.put(
             "DISTRIBUTION",
