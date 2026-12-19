@@ -584,7 +584,7 @@ object CoreServiceManager {
                     CoroutineScope(Dispatchers.Default).launch {
                         try {
                             serviceControl.stopService()
-                            delay(500L)
+                            kotlinx.coroutines.delay(500L)
                             LauncherManager.startService(serviceControl.getService())
                         } finally {
                             pendingResult.finish()
