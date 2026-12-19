@@ -29,7 +29,8 @@ object NightGlowLicenseManager {
         val activated: Boolean,
         val valid: Boolean,
         val expiresAt: Long,
-        val remainingSeconds: Long
+        val remainingSeconds: Long,
+        val permanent: Boolean = false
     )
 
     data class ActivationResult(val snapshot: Snapshot, val error: ActivationError?)
@@ -77,11 +78,12 @@ object NightGlowLicenseManager {
         val token = state.optString("token")
         if (token.isBlank()) return Snapshot(false, false, 0L, 0L)
         val expiresAt = state.optLong("expires_at", 0L)
+        val permanent = state.optBoolean("permanent", expiresAt == 0L)
         if (!isSameBoot(state.optInt("boot_count", -1), currentBootCount(context))) {
-            return Snapshot(true, false, expiresAt, 0L)
+            return Snapshot(true, false, expiresAt, 0L, permanent)
         }
-        val remaining = remainingFromState(state)
-        return Snapshot(true, remaining > 0L, expiresAt, remaining)
+        val remaining = if (permanent) -1L else remainingFromState(state)
+        return Snapshot(true, permanent || remaining > 0L, expiresAt, remaining, permanent)
     }
 
     /**
@@ -91,6 +93,7 @@ object NightGlowLicenseManager {
     fun cachedRemainingSeconds(): Long {
         val state = readState()
         if (state.optString("token").isBlank()) return 0L
+        if (state.optBoolean("permanent", state.optLong("expires_at", 0L) == 0L)) return -1L
         return remainingFromState(state)
     }
 
@@ -129,6 +132,7 @@ object NightGlowLicenseManager {
 
             state.put("server_time", reply.body.getLong("server_time"))
             state.put("expires_at", reply.body.getLong("expires_at"))
+            state.put("permanent", reply.body.optBoolean("permanent", reply.body.optLong("expires_at", 0L) == 0L))
             state.put("elapsed_at", requestElapsed)
             state.put("boot_count", currentBootCount(context))
             writeState(state)
