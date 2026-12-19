@@ -211,6 +211,8 @@ object AppConfig {
     const val MSG_SUB_UPDATE_START = 8
     const val MSG_SUB_UPDATE_CANCEL = 81
     const val MSG_SUB_UPDATE_FINISH = 82
+    const val MSG_NIGHTGLOW_QUERY_TRAFFIC = 91
+    const val MSG_NIGHTGLOW_TRAFFIC_RESULT = 92
 
     /** Notification channel IDs and names. */
     // Use a new ID because Android does not let an app raise an existing channel's importance.
