@@ -215,17 +215,10 @@ fun MainScreen(
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.getIntExtra("key", 0) != AppConfig.MSG_NIGHTGLOW_TRAFFIC_RESULT) return
-                val payload = intent.getStringExtra("content").orEmpty()
-                val delta = payload.split(';').sumOf { entry ->
-                    val parts = entry.split(',', limit = 3)
-                    if (parts.size == 3) parts[2].toLongOrNull()?.coerceAtLeast(0L) ?: 0L else 0L
-                }
-                if (delta > 0L) {
-                    todayBytes += delta
-                    totalBytes += delta
-                    MmkvManager.encodeSettings("nightglow_traffic_today", todayBytes)
-                    MmkvManager.encodeSettings("nightglow_traffic_total", totalBytes)
-                    MmkvManager.encodeSettings("nightglow_traffic_day", LocalDate.now().toString())
+                val totals = intent.getStringExtra("content").orEmpty().split(',', limit = 2)
+                if (totals.size == 2) {
+                    todayBytes = totals[0].toLongOrNull()?.coerceAtLeast(0L) ?: todayBytes
+                    totalBytes = totals[1].toLongOrNull()?.coerceAtLeast(0L) ?: totalBytes
                 }
             }
         }
