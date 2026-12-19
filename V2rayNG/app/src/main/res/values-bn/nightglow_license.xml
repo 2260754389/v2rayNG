@@ -1,0 +1,10 @@
+<resources>
+    <string name="nightglow_license_title">NightGlow VPN লাইসেন্স</string>
+    <string name="nightglow_license_desc">প্রতিটি কী একবারই সক্রিয় করা যাবে এবং প্রথম সক্রিয়করণের পর এক ঘণ্টা কার্যকর থাকবে।</string>
+    <string name="nightglow_license_hint">লাইসেন্স কী লিখুন</string>
+    <string name="nightglow_license_activate">কী সক্রিয় করুন</string>
+    <string name="nightglow_license_recheck">লাইসেন্স যাচাই করুন</string>
+    <string name="nightglow_license_expiry">মেয়াদ শেষ: %1$s</string>
+    <string name="nightglow_license_remaining">অবশিষ্ট সময়: %1$s</string>
+    <string name="nightglow_license_needs_network">ডিভাইস পুনরায় চালু করার পর লাইসেন্স যাচাই করতে ইন্টারনেটে সংযোগ করুন।</string>
+</resources>

@@ -93,6 +93,12 @@ jobs:
         distribution: 'temurin'
         java-version: '21'
 
+    - name: Run F-Droid tests and Kotlin compilation
+      run: |
+        cd ${{ github.workspace }}/V2rayNG
+        echo "sdk.dir=${ANDROID_HOME}" > local.properties
+        ./gradlew :app:testFdroidDebugUnitTest :app:compileFdroidDebugKotlin -PNDK_VERSION="$NDK_VERSION"
+
     - name: Decode Keystore
       env:
         APP_KEYSTORE_BASE64: ${{ secrets.APP_KEYSTORE_BASE64 }}

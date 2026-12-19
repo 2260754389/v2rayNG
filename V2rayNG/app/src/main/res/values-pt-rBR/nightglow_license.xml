@@ -1,0 +1,10 @@
+<resources>
+    <string name="nightglow_license_title">Licença NightGlow VPN</string>
+    <string name="nightglow_license_desc">Cada chave pode ser ativada uma única vez e vale por uma hora após a primeira ativação.</string>
+    <string name="nightglow_license_hint">Digite a chave de licença</string>
+    <string name="nightglow_license_activate">Ativar chave</string>
+    <string name="nightglow_license_recheck">Verificar licença</string>
+    <string name="nightglow_license_expiry">Expira em: %1$s</string>
+    <string name="nightglow_license_remaining">Tempo restante: %1$s</string>
+    <string name="nightglow_license_needs_network">Conecte-se à internet para verificar a licença após reiniciar o dispositivo.</string>
+</resources>

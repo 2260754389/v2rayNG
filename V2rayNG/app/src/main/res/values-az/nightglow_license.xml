@@ -1,0 +1,10 @@
+<resources>
+    <string name="nightglow_license_title">NightGlow VPN lisenziyası</string>
+    <string name="nightglow_license_desc">Hər açar yalnız bir dəfə aktivləşdirilə bilər və ilk aktivləşdirmədən sonra bir saat qüvvədədir.</string>
+    <string name="nightglow_license_hint">Lisenziya açarını daxil edin</string>
+    <string name="nightglow_license_activate">Açarı aktivləşdir</string>
+    <string name="nightglow_license_recheck">Lisenziyanı yoxla</string>
+    <string name="nightglow_license_expiry">Bitmə vaxtı: %1$s</string>
+    <string name="nightglow_license_remaining">Qalan vaxt: %1$s</string>
+    <string name="nightglow_license_needs_network">Cihaz yenidən başladıqdan sonra lisenziyanı yoxlamaq üçün internetə qoşulun.</string>
+</resources>

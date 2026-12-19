@@ -1,0 +1,10 @@
+<resources>
+    <string name="nightglow_license_title">مجوز NightGlow VPN</string>
+    <string name="nightglow_license_desc">هر کد فقط یک بار فعال می‌شود و از زمان نخستین فعال‌سازی به مدت یک ساعت اعتبار دارد.</string>
+    <string name="nightglow_license_hint">کد مجوز را وارد کنید</string>
+    <string name="nightglow_license_activate">فعال‌سازی کد</string>
+    <string name="nightglow_license_recheck">بررسی مجوز</string>
+    <string name="nightglow_license_expiry">زمان انقضا: %1$s</string>
+    <string name="nightglow_license_remaining">زمان باقی‌مانده: %1$s</string>
+    <string name="nightglow_license_needs_network">پس از راه‌اندازی دوباره دستگاه، برای بررسی مجوز به اینترنت وصل شوید.</string>
+</resources>

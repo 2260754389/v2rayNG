@@ -6,6 +6,9 @@ import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
@@ -31,6 +34,7 @@ import com.v2ray.ang.ui.mobile.UserAssetActivity
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
 import com.v2ray.ang.ui.mobile.main.component.MainScreen
+import com.v2ray.ang.ui.mobile.main.component.NightGlowLicenseGate
 import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
 import com.v2ray.ang.ui.mobile.server.ServerCustomConfigActivity
 import com.v2ray.ang.ui.mobile.server.ServerGroupActivity
@@ -114,7 +118,10 @@ open class MainActivity : HelperBaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         BackHandler { moveTaskToBack(false) }
-        MainContent(mainViewModel, ::handleMainAction, ::navigateTo)
+        Box(modifier = Modifier.fillMaxSize()) {
+            MainContent(mainViewModel, ::handleMainAction, ::navigateTo)
+            NightGlowLicenseGate()
+        }
     }
 
     @Composable

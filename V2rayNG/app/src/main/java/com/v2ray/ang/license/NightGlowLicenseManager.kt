@@ -1,0 +1,188 @@
+package com.v2ray.ang.license
+
+import android.content.Context
+import android.os.SystemClock
+import android.provider.Settings
+import com.v2ray.ang.AppConfig
+import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.util.LogUtil
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+import java.util.UUID
+
+/**
+ * Owns NightGlow's server-issued one-hour license state.
+ *
+ * One MMKV value is shared with :daemon through MMKV's multi-process storage. Remaining
+ * time uses the server timestamp and elapsedRealtime, never the device wall clock. A reboot
+ * invalidates the cached baseline until the server confirms the token again.
+ */
+object NightGlowLicenseManager {
+    private const val API_BASE = "https://vpn.5v5.ca"
+    private const val STORAGE_KEY = "nightglow_license_state"
+
+    data class Snapshot(
+        val activated: Boolean,
+        val valid: Boolean,
+        val expiresAt: Long,
+        val remainingSeconds: Long
+    )
+
+    data class ActivationResult(val snapshot: Snapshot, val message: String?)
+    private data class ServerReply(val httpCode: Int, val body: JSONObject)
+
+    internal fun calculateRemainingSeconds(
+        expiresAt: Long,
+        serverTime: Long,
+        elapsedAt: Long,
+        currentElapsed: Long
+    ): Long {
+        val elapsedSeconds = (currentElapsed - elapsedAt).coerceAtLeast(0L) / 1_000L
+        return (expiresAt - serverTime - elapsedSeconds).coerceAtLeast(0L)
+    }
+
+    internal fun isSameBoot(savedBootCount: Int, currentBootCount: Int): Boolean =
+        savedBootCount >= 0 && savedBootCount == currentBootCount
+
+    private fun currentBootCount(context: Context): Int = runCatching {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+    }.getOrDefault(-1)
+
+    private fun readState(createDeviceId: Boolean = false): JSONObject {
+        val stored = MmkvManager.decodeSettingsString(STORAGE_KEY)
+        val state = runCatching {
+            if (stored.isNullOrBlank()) JSONObject() else JSONObject(stored)
+        }.getOrElse { JSONObject() }
+        if (createDeviceId && state.optString("device_id").isBlank()) {
+            state.put("device_id", UUID.randomUUID().toString())
+            writeState(state)
+        }
+        return state
+    }
+
+    private fun writeState(state: JSONObject) {
+        if (!MmkvManager.encodeSettings(STORAGE_KEY, state.toString())) {
+            throw IllegalStateException("Unable to persist NightGlow license state")
+        }
+    }
+
+    /** Reads cached MMKV state and verifies the boot identity. */
+    fun cached(context: Context): Snapshot {
+        val state = readState()
+        val token = state.optString("token")
+        if (token.isBlank()) return Snapshot(false, false, 0L, 0L)
+        val expiresAt = state.optLong("expires_at", 0L)
+        if (!isSameBoot(state.optInt("boot_count", -1), currentBootCount(context))) {
+            return Snapshot(true, false, expiresAt, 0L)
+        }
+        val remaining = remainingFromState(state)
+        return Snapshot(true, remaining > 0L, expiresAt, remaining)
+    }
+
+    /**
+     * Used only by the already-running VPN service's one-second expiry monitor.
+     * The service cannot survive a reboot, so this avoids a settings-provider lookup per tick.
+     */
+    fun cachedRemainingSeconds(): Long {
+        val state = readState()
+        if (state.optString("token").isBlank()) return 0L
+        return remainingFromState(state)
+    }
+
+    private fun remainingFromState(state: JSONObject): Long = calculateRemainingSeconds(
+        expiresAt = state.optLong("expires_at", 0L),
+        serverTime = state.optLong("server_time", 0L),
+        elapsedAt = state.optLong("elapsed_at", 0L),
+        currentElapsed = SystemClock.elapsedRealtime()
+    )
+
+    /** Network failure may use a same-boot monotonic cache, never one carried across reboot. */
+    fun refresh(context: Context): Snapshot {
+        return try {
+            val state = readState(createDeviceId = true)
+            val token = state.optString("token")
+            if (token.isBlank()) return Snapshot(false, false, 0L, 0L)
+
+            val reply = post(
+                "/api/status",
+                JSONObject()
+                    .put("token", token)
+                    .put("device_id", state.getString("device_id"))
+            ) ?: return cached(context)
+
+            if (reply.httpCode == HttpURLConnection.HTTP_FORBIDDEN ||
+                reply.httpCode == HttpURLConnection.HTTP_BAD_REQUEST
+            ) {
+                state.put("token", "")
+                writeState(state)
+                return Snapshot(false, false, state.optLong("expires_at", 0L), 0L)
+            }
+            if (reply.httpCode !in 200..299 || !reply.body.optBoolean("ok")) {
+                return cached(context)
+            }
+
+            state.put("server_time", reply.body.getLong("server_time"))
+            state.put("expires_at", reply.body.getLong("expires_at"))
+            state.put("elapsed_at", SystemClock.elapsedRealtime())
+            state.put("boot_count", currentBootCount(context))
+            writeState(state)
+            cached(context)
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "NightGlow license status refresh failed", e)
+            cached(context)
+        }
+    }
+
+    fun activate(context: Context, card: String): ActivationResult {
+        val normalized = card.trim().uppercase(Locale.ROOT)
+        if (normalized.isBlank()) return ActivationResult(cached(context), "请输入卡密")
+
+        return try {
+            val state = readState(createDeviceId = true)
+            val reply = post(
+                "/api/activate",
+                JSONObject()
+                    .put("card", normalized)
+                    .put("device_id", state.getString("device_id"))
+            ) ?: return ActivationResult(cached(context), "连接授权服务器失败，请检查网络")
+
+            if (reply.httpCode !in 200..299 || !reply.body.optBoolean("ok")) {
+                val message = reply.body.optString("error").ifBlank { "卡密激活失败" }
+                return ActivationResult(cached(context), message)
+            }
+
+            state.put("token", reply.body.getString("token"))
+            state.put("server_time", reply.body.getLong("server_time"))
+            state.put("expires_at", reply.body.getLong("expires_at"))
+            state.put("elapsed_at", SystemClock.elapsedRealtime())
+            state.put("boot_count", currentBootCount(context))
+            writeState(state)
+            ActivationResult(cached(context), null)
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "NightGlow license activation failed", e)
+            ActivationResult(cached(context), "激活失败，请稍后重试")
+        }
+    }
+
+    private fun post(path: String, payload: JSONObject): ServerReply? {
+        val connection = (URL(API_BASE + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 5_000
+            readTimeout = 5_000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: return null
+            ServerReply(code, JSONObject(text))
+        } finally {
+            connection.disconnect()
+        }
+    }
+}

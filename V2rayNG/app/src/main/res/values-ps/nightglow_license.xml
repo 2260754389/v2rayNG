@@ -1,0 +1,10 @@
+<resources>
+    <string name="nightglow_license_title">د NightGlow VPN جواز</string>
+    <string name="nightglow_license_desc">هر کوډ یوازې یو ځل فعالېږي او له لومړي فعالولو وروسته د یوې ساعت لپاره اعتبار لري.</string>
+    <string name="nightglow_license_hint">د جواز کوډ دننه کړئ</string>
+    <string name="nightglow_license_activate">کوډ فعال کړئ</string>
+    <string name="nightglow_license_recheck">جواز تایید کړئ</string>
+    <string name="nightglow_license_expiry">د پای وخت: %1$s</string>
+    <string name="nightglow_license_remaining">پاتې وخت: %1$s</string>
+    <string name="nightglow_license_needs_network">د وسیلې له بیا چالانولو وروسته د جواز د تایید لپاره انټرنېټ سره وصل شئ.</string>
+</resources>

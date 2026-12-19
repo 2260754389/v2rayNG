@@ -1,0 +1,10 @@
+<resources>
+    <string name="nightglow_license_title">Giấy phép NightGlow VPN</string>
+    <string name="nightglow_license_desc">Mỗi mã chỉ được kích hoạt một lần và có hiệu lực một giờ kể từ lần kích hoạt đầu tiên.</string>
+    <string name="nightglow_license_hint">Nhập mã kích hoạt</string>
+    <string name="nightglow_license_activate">Kích hoạt mã</string>
+    <string name="nightglow_license_recheck">Xác minh giấy phép</string>
+    <string name="nightglow_license_expiry">Hết hạn: %1$s</string>
+    <string name="nightglow_license_remaining">Còn lại: %1$s</string>
+    <string name="nightglow_license_needs_network">Kết nối Internet để xác minh giấy phép sau khi khởi động lại thiết bị.</string>
+</resources>

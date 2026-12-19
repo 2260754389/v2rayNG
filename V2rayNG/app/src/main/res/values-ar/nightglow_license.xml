@@ -1,0 +1,10 @@
+<resources>
+    <string name="nightglow_license_title">ترخيص NightGlow VPN</string>
+    <string name="nightglow_license_desc">يمكن تفعيل كل مفتاح مرة واحدة فقط، ويظل صالحًا لمدة ساعة من أول تفعيل.</string>
+    <string name="nightglow_license_hint">أدخل مفتاح الترخيص</string>
+    <string name="nightglow_license_activate">تفعيل المفتاح</string>
+    <string name="nightglow_license_recheck">التحقق من الترخيص</string>
+    <string name="nightglow_license_expiry">ينتهي في: %1$s</string>
+    <string name="nightglow_license_remaining">الوقت المتبقي: %1$s</string>
+    <string name="nightglow_license_needs_network">اتصل بالإنترنت للتحقق من الترخيص بعد إعادة تشغيل الجهاز.</string>
+</resources>

@@ -9,6 +9,8 @@ import android.net.Network
 import android.net.ProxyInfo
 import android.net.VpnService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.StrictMode
 import com.v2ray.ang.AppConfig
@@ -20,6 +22,7 @@ import com.v2ray.ang.core.CoreServiceManager
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
+import com.v2ray.ang.license.NightGlowLicenseManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.root.RootLanSharing
 import com.v2ray.ang.util.LogUtil
@@ -33,6 +36,18 @@ class CoreVpnService : VpnService(), ServiceControl {
     private var isRunning = false
     private var tun2SocksService: Tun2SocksControl? = null
     private val isStartingLock = AtomicBoolean(false)
+    private val licenseExpiryHandler = Handler(Looper.getMainLooper())
+    private val licenseExpiryCheck = object : Runnable {
+        override fun run() {
+            if (!isRunning) return
+            if (NightGlowLicenseManager.cachedRemainingSeconds() <= 0L) {
+                LogUtil.w(AppConfig.TAG, "StartCore-VPN: License expired; stopping VPN")
+                stopAllService()
+            } else {
+                licenseExpiryHandler.postDelayed(this, 1_000L)
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -70,6 +85,7 @@ class CoreVpnService : VpnService(), ServiceControl {
             }
         }
 
+        licenseExpiryHandler.removeCallbacks(licenseExpiryCheck)
         unlockStart()
         NotificationManager.cancelNotification()
     }
@@ -87,6 +103,14 @@ class CoreVpnService : VpnService(), ServiceControl {
             return START_NOT_STICKY
         }
         LogUtil.i(AppConfig.TAG, "StartCore-VPN: Service command received, systemVpnStart=$isSystemVpnStart")
+        // The UI refreshes the server-issued baseline after activation and after reboot.
+        // Only monotonic cached state is read in this framework callback.
+        if (!NightGlowLicenseManager.cached(this).valid) {
+            LogUtil.w(AppConfig.TAG, "StartCore-VPN: Start blocked because no valid license is cached")
+            unlockStart()
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         if (!setupVpnService()) {
             unlockStart()
             // Stop service if setup fails to avoid infinite restart loops (START_STICKY)
@@ -94,6 +118,10 @@ class CoreVpnService : VpnService(), ServiceControl {
             return START_NOT_STICKY
         }
         startService()
+        if (isRunning) {
+            licenseExpiryHandler.removeCallbacks(licenseExpiryCheck)
+            licenseExpiryHandler.postDelayed(licenseExpiryCheck, 1_000L)
+        }
         return START_STICKY
     }
 
@@ -318,6 +346,7 @@ class CoreVpnService : VpnService(), ServiceControl {
     }
 
     private fun stopAllService(isForced: Boolean = true) {
+        licenseExpiryHandler.removeCallbacks(licenseExpiryCheck)
 //        val configName = defaultDPreference.getPrefString(PREF_CURR_CONFIG_GUID, "")
 //        val emptyInfo = VpnNetworkInfo()
 //        val info = loadVpnNetworkInfo(configName, emptyInfo)!! + (lastNetworkInfo ?: emptyInfo)

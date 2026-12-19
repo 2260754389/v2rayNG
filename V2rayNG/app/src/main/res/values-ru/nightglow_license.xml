@@ -1,0 +1,10 @@
+<resources>
+    <string name="nightglow_license_title">Лицензия NightGlow VPN</string>
+    <string name="nightglow_license_desc">Каждый ключ можно активировать только один раз; срок действия — один час с первой активации.</string>
+    <string name="nightglow_license_hint">Введите ключ лицензии</string>
+    <string name="nightglow_license_activate">Активировать ключ</string>
+    <string name="nightglow_license_recheck">Проверить лицензию</string>
+    <string name="nightglow_license_expiry">Истекает: %1$s</string>
+    <string name="nightglow_license_remaining">Осталось: %1$s</string>
+    <string name="nightglow_license_needs_network">После перезапуска устройства подключитесь к интернету для проверки лицензии.</string>
+</resources>

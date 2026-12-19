@@ -1,0 +1,10 @@
+<resources>
+    <string name="nightglow_license_title">NightGlow VPN license</string>
+    <string name="nightglow_license_desc">Each license key can be activated once and is valid for one hour from first activation.</string>
+    <string name="nightglow_license_hint">Enter license key</string>
+    <string name="nightglow_license_activate">Activate key</string>
+    <string name="nightglow_license_recheck">Verify license</string>
+    <string name="nightglow_license_expiry">Expires: %1$s</string>
+    <string name="nightglow_license_remaining">Time left: %1$s</string>
+    <string name="nightglow_license_needs_network">Connect to the internet to verify this license after a device restart.</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="nightglow_license_title">夜光寶盒 VPN 授權</string>
+    <string name="nightglow_license_desc">每張卡密僅可啟用一次，首次啟用後有效 1 小時。</string>
+    <string name="nightglow_license_hint">請輸入卡密</string>
+    <string name="nightglow_license_activate">啟用卡密</string>
+    <string name="nightglow_license_recheck">重新驗證</string>
+    <string name="nightglow_license_expiry">到期時間：%1$s</string>
+    <string name="nightglow_license_remaining">剩餘時間：%1$s</string>
+    <string name="nightglow_license_needs_network">裝置重新啟動後，需要連線網路重新驗證授權。</string>
+</resources>
