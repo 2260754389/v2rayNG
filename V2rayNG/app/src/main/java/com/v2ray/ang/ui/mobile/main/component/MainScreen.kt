@@ -275,24 +275,47 @@ fun MainScreen(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp)
             ) {
-                Text(
-                    text = "夜光宝盒VPN",
-                    color = Color(0xFFFFD978),
-                    style = MaterialTheme.typography.headlineMedium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("NIGHT GLOW • SECURE CONNECTION", color = Color(0xFF9BA7D8), style = MaterialTheme.typography.labelSmall)
-                Spacer(modifier = Modifier.height(16.dp))
-                Text("无限流量", color = Color(0xFFFFE7A0), style = MaterialTheme.typography.titleLarge)
-                Spacer(modifier = Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text("◇", color = Color(0xFF13D9FF), style = MaterialTheme.typography.headlineLarge)
+                    Spacer(Modifier.width(10.dp))
+                    Column(horizontalAlignment = Alignment.Start) {
+                        Text("夜光宝盒 VPN", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+                        Text("极速 · 稳定 · 安全", color = Color(0xFF9BCBFF), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
                 FlowRing(isRunning = isRunning) {
-                    MainBottomBar(
-                        displayText = displayText,
-                        isRunning = isRunning,
-                        isDarkTheme = true,
-                        onAction = onAction,
-                        modifier = Modifier.width(170.dp)
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(18.dp)
+                    ) {
+                        Text("♛", color = Color(0xFFFFD76A), style = MaterialTheme.typography.headlineMedium)
+                        Text("∞", color = Color(0xFF16DFFF), style = MaterialTheme.typography.displayLarge)
+                        Text(
+                            "不限速～无限流量",
+                            color = Color(0xFFFFE7A0),
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            if (isRunning) "已连接" else "尚未连接",
+                            color = if (isRunning) Color(0xFF29E889) else Color(0xFFB9C9E8),
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        MainBottomBar(
+                            displayText = displayText,
+                            isRunning = isRunning,
+                            isDarkTheme = true,
+                            onAction = onAction,
+                            modifier = Modifier.width(170.dp)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(22.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -321,13 +344,13 @@ private fun TrafficMetric(label: String, value: String, modifier: Modifier = Mod
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
-            .background(Brush.linearGradient(listOf(Color(0xFF25294D), Color(0xFF151A35))), RoundedCornerShape(18.dp))
-            .border(1.dp, Color(0xFFB9974B).copy(alpha = .55f), RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF062B59), Color(0xFF17104A), Color(0xFF100D31))), RoundedCornerShape(18.dp))
+            .border(1.dp, Brush.linearGradient(listOf(Color(0xFF00D9FF), Color(0xFF8B35FF))), RoundedCornerShape(18.dp))
             .padding(horizontal = 8.dp, vertical = 14.dp)
     ) {
         Text(label, color = Color(0xFFB8C0E2), style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(7.dp))
-        Text(value, color = Color(0xFFFFD76A), style = MaterialTheme.typography.titleMedium)
+        Text(value, color = Color(0xFF35DFFF), style = MaterialTheme.typography.titleMedium)
     }
 }
 
