@@ -499,6 +499,16 @@ object CoreServiceManager {
                     serviceControl.stopService()
                 }
 
+                AppConfig.MSG_NIGHTGLOW_QUERY_TRAFFIC -> {
+                    val payload = queryAllOutboundTrafficStats().joinToString(";") { stat ->
+                        "${stat.tag},${stat.direction},${stat.value}"
+                    }
+                    MessageHelper.sendMsg2UI(
+                        serviceControl.getService(),
+                        AppConfig.MSG_NIGHTGLOW_TRAFFIC_RESULT,
+                        payload
+                    )
+                }
                 AppConfig.MSG_STATE_RESTART -> {
                     LogUtil.i(AppConfig.TAG, "StartCore-Manager: Restart service")
                     // The UI and daemon run in separate processes, so acknowledge the active
