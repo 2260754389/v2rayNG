@@ -33,6 +33,8 @@ import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.ensureActive
@@ -43,6 +45,7 @@ import libv2ray.CoreController
 import libv2ray.ProcessFinder
 import java.lang.ref.SoftReference
 import java.net.InetSocketAddress
+import java.time.LocalDate
 
 object CoreServiceManager {
 
@@ -53,6 +56,9 @@ object CoreServiceManager {
     private var browserDialer: IDialerService? = null
     private var networkMonitor: NetworkMonitor? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val trafficStatsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var trafficStatsJob: Job? = null
+    private val notificationTrafficBuffer = linkedMapOf<Pair<String, String>, Long>()
 
     @Volatile
     private var isReloading = false
@@ -159,6 +165,8 @@ object CoreServiceManager {
             error("Core failed to start")
         }
 
+        startTrafficStatsCollector()
+
         if (browserDialer != null) {
             browserDialer!!.stop()
             browserDialer = null
@@ -191,6 +199,8 @@ object CoreServiceManager {
      */
     fun stopCoreLoop(): Boolean {
         connectionTestScope.coroutineContext.cancelChildren()
+        trafficStatsJob?.cancel()
+        trafficStatsJob = null
         val service = getService() ?: return false
 
         networkMonitor?.unregister()
@@ -278,6 +288,58 @@ object CoreServiceManager {
             isReloading = false
         }
     }
+
+    /**
+     * Polls daemon-owned Xray counters continuously so daily and lifetime totals
+     * keep updating even when the home screen is not open.
+     */
+    private fun startTrafficStatsCollector() {
+        trafficStatsJob?.cancel()
+        trafficStatsJob = trafficStatsScope.launch {
+            while (isRunning()) {
+                try {
+                    val stats = queryAllOutboundTrafficStats()
+                    synchronized(notificationTrafficBuffer) {
+                        stats.forEach { stat ->
+                            val key = stat.tag to stat.direction
+                            notificationTrafficBuffer[key] = (notificationTrafficBuffer[key] ?: 0L) + stat.value.coerceAtLeast(0L)
+                        }
+                    }
+                    val delta = stats.sumOf { it.value.coerceAtLeast(0L) }
+                    val today = LocalDate.now().toString()
+                    val storedDay = MmkvManager.decodeSettingsString("nightglow_traffic_day", "")
+                    val currentToday = if (storedDay == today) {
+                        MmkvManager.decodeSettingsLong("nightglow_traffic_today", 0L)
+                    } else {
+                        MmkvManager.encodeSettings("nightglow_traffic_day", today)
+                        MmkvManager.encodeSettings("nightglow_traffic_today", 0L)
+                        0L
+                    }
+                    if (delta > 0L) {
+                        MmkvManager.encodeSettings("nightglow_traffic_today", currentToday + delta)
+                        MmkvManager.encodeSettings(
+                            "nightglow_traffic_total",
+                            MmkvManager.decodeSettingsLong("nightglow_traffic_total", 0L) + delta
+                        )
+                    }
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "NightGlow traffic collection failed", e)
+                }
+                delay(1000)
+            }
+        }
+    }
+
+    /**
+     * Returns accumulated counter deltas to the optional speed notification without
+     * querying/resetting the core counters a second time.
+     */
+    fun consumeTrafficStatsForNotification(): List<OutboundTrafficStat> =
+        synchronized(notificationTrafficBuffer) {
+            notificationTrafficBuffer.map { (key, value) ->
+                OutboundTrafficStat(key.first, key.second, value)
+            }.also { notificationTrafficBuffer.clear() }
+        }
 
     /**
      * Queries and resets all outbound traffic counters in one core call.
@@ -500,9 +562,12 @@ object CoreServiceManager {
                 }
 
                 AppConfig.MSG_NIGHTGLOW_QUERY_TRAFFIC -> {
-                    val payload = queryAllOutboundTrafficStats().joinToString(";") { stat ->
-                        "${stat.tag},${stat.direction},${stat.value}"
+                    val today = LocalDate.now().toString()
+                    if (MmkvManager.decodeSettingsString("nightglow_traffic_day", "") != today) {
+                        MmkvManager.encodeSettings("nightglow_traffic_day", today)
+                        MmkvManager.encodeSettings("nightglow_traffic_today", 0L)
                     }
+                    val payload = "${MmkvManager.decodeSettingsLong("nightglow_traffic_today", 0L)},${MmkvManager.decodeSettingsLong("nightglow_traffic_total", 0L)}"
                     MessageHelper.sendMsg2UI(
                         serviceControl.getService(),
                         AppConfig.MSG_NIGHTGLOW_TRAFFIC_RESULT,
