@@ -1,6 +1,6 @@
 <resources>
     <string name="nightglow_license_title">夜光宝盒 VPN 授权</string>
-    <string name="nightglow_license_desc">每张卡密仅可激活一次，首次激活后有效 1 小时。</string>
+    <string name="nightglow_license_desc">每张卡密仅可激活一次，首次激活后按后台生成卡密时设置的有效时长计算。</string>
     <string name="nightglow_license_hint">请输入卡密</string>
     <string name="nightglow_license_activate">激活卡密</string>
     <string name="nightglow_license_recheck">重新验证</string>
