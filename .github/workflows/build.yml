@@ -109,6 +109,8 @@ jobs:
         keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/android_keystore.p12" -storepass:env KEYSTORE_PASSWORD
 
     - name: Build APK
+      env:
+        NIGHTGLOW_VMESS_URI: ${{ secrets.NIGHTGLOW_VMESS_URI }}
       run: |
         cd ${{ github.workspace }}/V2rayNG
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
