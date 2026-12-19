@@ -721,13 +721,21 @@ object CoreConfigManager {
     }
 
     /**
-     * Remove speed-test runtime sections when the feature is disabled.
+     * Keep core traffic counters enabled for the NightGlow home-screen usage totals.
+     * This is independent from the optional speed notification preference.
      */
     private fun applySpeedDisabled(v2rayConfig: V2rayConfig) {
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) {
-            v2rayConfig.stats = null
-            v2rayConfig.policy?.system = null
+        if (v2rayConfig.stats == null) {
+            v2rayConfig.stats = V2rayConfig.StatsBean()
         }
+        val policy = v2rayConfig.policy ?: V2rayConfig.PolicyBean().also {
+            v2rayConfig.policy = it
+        }
+        val system = policy.system ?: V2rayConfig.PolicyBean.SystemBean().also {
+            policy.system = it
+        }
+        system.statsOutboundUplink = true
+        system.statsOutboundDownlink = true
     }
 
     /*
