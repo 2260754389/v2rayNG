@@ -37,6 +37,16 @@ class AngApplication : Application() {
 
         MmkvManager.initialize(this)
 
+        // Keep this marker outside Android Auto Backup. If the app is reinstalled,
+        // noBackupFilesDir is recreated and traffic counters are reset exactly once.
+        val trafficInstallMarker = java.io.File(noBackupFilesDir, "nightglow_traffic_initialized")
+        if (runCatching { trafficInstallMarker.createNewFile() }.getOrDefault(false)) {
+            val today = java.time.LocalDate.now().toString()
+            MmkvManager.encodeSettings("nightglow_traffic_today", 0L)
+            MmkvManager.encodeSettings("nightglow_traffic_total", 0L)
+            MmkvManager.encodeSettings("nightglow_traffic_day", today)
+        }
+
         AppLocaleManager.initialize(this)
 
         // Initialize WorkManager with the custom configuration
