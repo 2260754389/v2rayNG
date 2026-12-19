@@ -1,0 +1,6 @@
+<resources>
+    <string name="nightglow_license_invalid">Недействительный ключ лицензии.</string>
+    <string name="nightglow_license_used">Этот ключ лицензии уже использован.</string>
+    <string name="nightglow_license_network_error">Не удалось подключиться к серверу лицензий. Проверьте интернет.</string>
+    <string name="nightglow_license_activation_error">Не удалось активировать. Повторите попытку позже.</string>
+</resources>

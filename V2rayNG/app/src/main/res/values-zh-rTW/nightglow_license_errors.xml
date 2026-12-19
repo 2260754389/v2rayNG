@@ -1,0 +1,6 @@
+<resources>
+    <string name="nightglow_license_invalid">卡密無效。</string>
+    <string name="nightglow_license_used">這張卡密已經使用過。</string>
+    <string name="nightglow_license_network_error">無法連線授權伺服器，請檢查網路。</string>
+    <string name="nightglow_license_activation_error">啟用失敗，請稍後再試。</string>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="nightglow_license_invalid">کد مجوز نامعتبر است.</string>
+    <string name="nightglow_license_used">این کد مجوز قبلاً استفاده شده است.</string>
+    <string name="nightglow_license_network_error">اتصال به سرور مجوز ممکن نشد. اتصال اینترنت را بررسی کنید.</string>
+    <string name="nightglow_license_activation_error">فعال‌سازی ناموفق بود. بعداً دوباره تلاش کنید.</string>
+</resources>

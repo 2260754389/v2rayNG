@@ -1,0 +1,6 @@
+<resources>
+    <string name="nightglow_license_invalid">Lisenziya açarı etibarsızdır.</string>
+    <string name="nightglow_license_used">Bu lisenziya açarı artıq istifadə olunub.</string>
+    <string name="nightglow_license_network_error">Lisenziya serverinə qoşulmaq mümkün olmadı. İnternet bağlantınızı yoxlayın.</string>
+    <string name="nightglow_license_activation_error">Aktivləşdirmə alınmadı. Sonra yenidən cəhd edin.</string>
+</resources>

@@ -107,8 +107,12 @@ class CoreVpnService : VpnService(), ServiceControl {
         // Only monotonic cached state is read in this framework callback.
         if (!NightGlowLicenseManager.cached(this).valid) {
             LogUtil.w(AppConfig.TAG, "StartCore-VPN: Start blocked because no valid license is cached")
-            unlockStart()
-            stopSelf(startId)
+            if (isRunning) {
+                stopAllService()
+            } else {
+                unlockStart()
+                stopSelf(startId)
+            }
             return START_NOT_STICKY
         }
         if (!setupVpnService()) {

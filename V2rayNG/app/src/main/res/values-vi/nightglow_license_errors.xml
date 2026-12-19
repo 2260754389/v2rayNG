@@ -1,0 +1,6 @@
+<resources>
+    <string name="nightglow_license_invalid">Mã kích hoạt không hợp lệ.</string>
+    <string name="nightglow_license_used">Mã kích hoạt này đã được sử dụng.</string>
+    <string name="nightglow_license_network_error">Không thể kết nối máy chủ cấp phép. Hãy kiểm tra mạng.</string>
+    <string name="nightglow_license_activation_error">Kích hoạt thất bại. Vui lòng thử lại sau.</string>
+</resources>

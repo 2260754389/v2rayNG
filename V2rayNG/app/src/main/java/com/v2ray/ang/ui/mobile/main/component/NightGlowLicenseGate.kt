@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.v2ray.ang.R
+import com.v2ray.ang.license.ActivationError
 import com.v2ray.ang.license.NightGlowLicenseManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -111,7 +112,7 @@ fun NightGlowLicenseGate() {
                                     NightGlowLicenseManager.activate(context, card)
                                 }
                                 snapshot = result.snapshot
-                                message = result.message.orEmpty()
+                                message = result.error?.let { context.getString(it.toResource()) }.orEmpty()
                                 if (snapshot.valid) card = ""
                                 busy = false
                             }
@@ -146,6 +147,13 @@ fun NightGlowLicenseGate() {
             }
         }
     }
+}
+
+private fun ActivationError.toResource(): Int = when (this) {
+    ActivationError.INVALID_CARD -> R.string.nightglow_license_invalid
+    ActivationError.ALREADY_USED -> R.string.nightglow_license_used
+    ActivationError.NETWORK -> R.string.nightglow_license_network_error
+    ActivationError.GENERAL -> R.string.nightglow_license_activation_error
 }
 
 private fun formatExpiry(epochSeconds: Long): String =

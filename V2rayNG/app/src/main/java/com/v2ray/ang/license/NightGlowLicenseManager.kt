@@ -19,6 +19,8 @@ import java.util.UUID
  * time uses the server timestamp and elapsedRealtime, never the device wall clock. A reboot
  * invalidates the cached baseline until the server confirms the token again.
  */
+enum class ActivationError { INVALID_CARD, ALREADY_USED, NETWORK, GENERAL }
+
 object NightGlowLicenseManager {
     private const val API_BASE = "https://vpn.5v5.ca"
     private const val STORAGE_KEY = "nightglow_license_state"
@@ -30,7 +32,8 @@ object NightGlowLicenseManager {
         val remainingSeconds: Long
     )
 
-    data class ActivationResult(val snapshot: Snapshot, val message: String?)
+    data class ActivationResult(val snapshot: Snapshot, val error: ActivationError?)
+    private val stateLock = Any()
     private data class ServerReply(val httpCode: Int, val body: JSONObject)
 
     internal fun calculateRemainingSeconds(
@@ -99,33 +102,34 @@ object NightGlowLicenseManager {
     )
 
     /** Network failure may use a same-boot monotonic cache, never one carried across reboot. */
-    fun refresh(context: Context): Snapshot {
-        return try {
+    fun refresh(context: Context): Snapshot = synchronized(stateLock) {
+        try {
             val state = readState(createDeviceId = true)
             val token = state.optString("token")
-            if (token.isBlank()) return Snapshot(false, false, 0L, 0L)
+            if (token.isBlank()) return@synchronized Snapshot(false, false, 0L, 0L)
 
+            val requestElapsed = SystemClock.elapsedRealtime()
             val reply = post(
                 "/api/status",
                 JSONObject()
                     .put("token", token)
                     .put("device_id", state.getString("device_id"))
-            ) ?: return cached(context)
+            ) ?: return@synchronized cached(context)
 
             if (reply.httpCode == HttpURLConnection.HTTP_FORBIDDEN ||
                 reply.httpCode == HttpURLConnection.HTTP_BAD_REQUEST
             ) {
                 state.put("token", "")
                 writeState(state)
-                return Snapshot(false, false, state.optLong("expires_at", 0L), 0L)
+                return@synchronized Snapshot(false, false, state.optLong("expires_at", 0L), 0L)
             }
             if (reply.httpCode !in 200..299 || !reply.body.optBoolean("ok")) {
-                return cached(context)
+                return@synchronized cached(context)
             }
 
             state.put("server_time", reply.body.getLong("server_time"))
             state.put("expires_at", reply.body.getLong("expires_at"))
-            state.put("elapsed_at", SystemClock.elapsedRealtime())
+            state.put("elapsed_at", requestElapsed)
             state.put("boot_count", currentBootCount(context))
             writeState(state)
             cached(context)
@@ -135,34 +139,41 @@ object NightGlowLicenseManager {
         }
     }
 
-    fun activate(context: Context, card: String): ActivationResult {
+    fun activate(context: Context, card: String): ActivationResult = synchronized(stateLock) {
         val normalized = card.trim().uppercase(Locale.ROOT)
-        if (normalized.isBlank()) return ActivationResult(cached(context), "请输入卡密")
+        if (normalized.isBlank()) {
+            return@synchronized ActivationResult(cached(context), ActivationError.INVALID_CARD)
+        }
 
-        return try {
+        try {
             val state = readState(createDeviceId = true)
+            val requestElapsed = SystemClock.elapsedRealtime()
             val reply = post(
                 "/api/activate",
                 JSONObject()
                     .put("card", normalized)
                     .put("device_id", state.getString("device_id"))
-            ) ?: return ActivationResult(cached(context), "连接授权服务器失败，请检查网络")
+            ) ?: return@synchronized ActivationResult(cached(context), ActivationError.NETWORK)
 
             if (reply.httpCode !in 200..299 || !reply.body.optBoolean("ok")) {
-                val message = reply.body.optString("error").ifBlank { "卡密激活失败" }
-                return ActivationResult(cached(context), message)
+                val error = when (reply.body.optString("error")) {
+                    "卡密无效" -> ActivationError.INVALID_CARD
+                    "卡密已使用" -> ActivationError.ALREADY_USED
+                    else -> ActivationError.GENERAL
+                }
+                return@synchronized ActivationResult(cached(context), error)
             }
 
             state.put("token", reply.body.getString("token"))
             state.put("server_time", reply.body.getLong("server_time"))
             state.put("expires_at", reply.body.getLong("expires_at"))
-            state.put("elapsed_at", SystemClock.elapsedRealtime())
+            state.put("elapsed_at", requestElapsed)
             state.put("boot_count", currentBootCount(context))
             writeState(state)
             ActivationResult(cached(context), null)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "NightGlow license activation failed", e)
-            ActivationResult(cached(context), "激活失败，请稍后重试")
+            ActivationResult(cached(context), ActivationError.GENERAL)
         }
     }
 
