@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -37,10 +37,10 @@ fun MainBottomBar(
     ) {
         FloatingActionButton(
             onClick = { onAction(MainAction.ToggleService) },
-            modifier = Modifier.size(168.dp),
-            shape = CircleShape,
-            containerColor = if (isRunning) Color(0xFF24211A) else Color(0xFFD4AF37),
-            contentColor = if (isRunning) Color(0xFFD4AF37) else Color(0xFF090909)
+            modifier = Modifier.size(108.dp),
+            shape = CutCornerShape(28.dp),
+            containerColor = if (isRunning) Color(0xFF102B3A) else Color(0xFF087E9C),
+            contentColor = Color(0xFFE7FBFF)
         ) {
             Icon(
                 painter = if (isRunning) painterResource(R.drawable.ic_stop_24dp)
@@ -48,8 +48,8 @@ fun MainBottomBar(
                 contentDescription = stringResource(
                     if (isRunning) R.string.acc_stop else R.string.acc_start
                 ),
-                modifier = Modifier.size(68.dp),
-                tint = if (isRunning) Color(0xFFD4AF37) else Color(0xFF090909)
+                modifier = Modifier.size(48.dp),
+                tint = Color(0xFFE7FBFF)
             )
         }
     }
