@@ -112,6 +112,62 @@ object NightGlowLicenseManager {
         }
     }
 
+    data class MarqueeSettings(
+        val enabled: Boolean,
+        val text: String,
+        val color: String,
+        val fontSize: Int,
+        val speed: String
+    )
+
+    /** Fetches the top-banner settings and keeps the last valid values for offline use. */
+    fun fetchMarqueeSettings(context: Context): MarqueeSettings {
+        val prefs = context.getSharedPreferences("nightglow_remote_settings", Context.MODE_PRIVATE)
+        fun parse(json: JSONObject): MarqueeSettings = MarqueeSettings(
+            enabled = json.optString("marquee_enabled", "0") == "1",
+            text = json.optString("marquee_text", "欢迎使用夜光宝盒 VPN！")
+                .take(300).ifBlank { "欢迎使用夜光宝盒 VPN！" },
+            color = safeHex(json.optString("marquee_color"), "#FFFFFF"),
+            fontSize = json.optInt("marquee_font_size", 14).coerceIn(12, 24),
+            speed = json.optString("marquee_speed", "normal")
+                .takeIf { it in setOf("slow", "normal", "fast") } ?: "normal"
+        )
+        val cached = runCatching {
+            prefs.getString("marquee_json", null)?.let(::JSONObject)?.let(::parse)
+        }.getOrNull()
+        return try {
+            val connection = (URL("$API_BASE/api/app-settings").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 4_000
+                readTimeout = 4_000
+                setRequestProperty("Accept", "application/json")
+            }
+            val remote = try {
+                if (connection.responseCode != HTTP_OK) null
+                else connection.inputStream.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+            } finally {
+                connection.disconnect()
+            }
+            val settingsJson = remote?.takeIf { it.optBoolean("ok") }?.optJSONObject("settings")
+            if (settingsJson != null) {
+                val settings = parse(settingsJson)
+                prefs.edit().putString(
+                    "marquee_json",
+                    JSONObject()
+                        .put("marquee_enabled", if (settings.enabled) "1" else "0")
+                        .put("marquee_text", settings.text)
+                        .put("marquee_color", settings.color)
+                        .put("marquee_font_size", settings.fontSize)
+                        .put("marquee_speed", settings.speed)
+                        .toString()
+                ).apply()
+                settings
+            } else cached ?: MarqueeSettings(false, "欢迎使用夜光宝盒 VPN！", "#FFFFFF", 14, "normal")
+        } catch (_: Exception) {
+            cached ?: MarqueeSettings(false, "欢迎使用夜光宝盒 VPN！", "#FFFFFF", 14, "normal")
+        }
+    }
+
     private fun safeHex(value: String?, fallback: String): String =
         value?.takeIf { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) }?.uppercase(Locale.ROOT) ?: fallback
     private val stateLock = Any()
