@@ -94,6 +94,8 @@ object NotificationManager {
         mBuilder = NotificationCompat.Builder(service, channelId)
             .setSmallIcon(R.drawable.ic_stat_name)
             .setContentTitle(currentConfig?.remarks ?: service.getString(R.string.app_name))
+            // Show the connected proxy server IP in the Android notification.
+            .setContentText(currentConfig?.server?.takeIf { it.isNotBlank() }?.let { "已连接 · $it" } ?: "已连接")
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .setShowWhen(false)
