@@ -92,3 +92,82 @@ object SpeedtestManager {
         )
     }
 }
+
+ 
+    data class NetworkSpeedTestResult(
+        val latencyMs: Long,
+        val downloadMbps: Double,
+        val uploadMbps: Double,
+    )
+
+    /**
+     * Measures latency, download and upload throughput against Cloudflare's public
+     * speed-test endpoint. Call this blocking method from a background thread.
+     */
+    fun runNetworkSpeedTest(): NetworkSpeedTestResult {
+        val latencySamples = (1..3).map {
+            val start = System.nanoTime()
+            val connection = (java.net.URL("https://speed.cloudflare.com/__down?bytes=1").openConnection()
+                as java.net.HttpURLConnection).apply {
+                connectTimeout = 10000
+                readTimeout = 10000
+                requestMethod = "GET"
+            }
+            try {
+                connection.inputStream.use { it.read() }
+                ((System.nanoTime() - start) / 1_000_000L).coerceAtLeast(1L)
+            } finally {
+                connection.disconnect()
+            }
+        }
+        val latency = latencySamples.sorted()[1]
+
+        val downloadBytes = 10_000_000
+        val downloadStart = System.nanoTime()
+        val download = (java.net.URL("https://speed.cloudflare.com/__down?bytes=$downloadBytes").openConnection()
+            as java.net.HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 30000
+            requestMethod = "GET"
+        }
+        var received = 0L
+        try {
+            download.inputStream.use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    received += count
+                }
+            }
+        } finally {
+            download.disconnect()
+        }
+        if (received <= 0L) throw IOException("下载测试没有收到数据")
+        val downloadSeconds = (System.nanoTime() - downloadStart) / 1_000_000_000.0
+        val downloadMbps = received * 8.0 / downloadSeconds / 1_000_000.0
+
+        val uploadBytes = ByteArray(2_000_000)
+        java.security.SecureRandom().nextBytes(uploadBytes)
+        val uploadStart = System.nanoTime()
+        val upload = (java.net.URL("https://speed.cloudflare.com/__up").openConnection()
+            as java.net.HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 30000
+            requestMethod = "POST"
+            doOutput = true
+            setRequestProperty("Content-Type", "application/octet-stream")
+            setFixedLengthStreamingMode(uploadBytes.size)
+        }
+        try {
+            upload.outputStream.use { it.write(uploadBytes) }
+            val responseCode = upload.responseCode
+            if (responseCode !in 200..299) throw IOException("上传测试返回 HTTP $responseCode")
+            upload.inputStream.use { input -> while (input.read() != -1) Unit }
+        } finally {
+            upload.disconnect()
+        }
+        val uploadSeconds = (System.nanoTime() - uploadStart) / 1_000_000_000.0
+        val uploadMbps = uploadBytes.size * 8.0 / uploadSeconds / 1_000_000.0
+        return NetworkSpeedTestResult(latency, downloadMbps, uploadMbps)
+    }
