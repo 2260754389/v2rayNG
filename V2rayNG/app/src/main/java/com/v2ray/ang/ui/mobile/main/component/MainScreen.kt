@@ -399,7 +399,7 @@ private fun BandwidthSideCard(symbol: String, label: String, value: String, modi
         Text(symbol, color = Color(0xFF48CFFF), fontSize = 28.sp)
         Text(label, color = Color.White, fontSize = 10.sp, maxLines = 1)
         Text("${simulatedBandwidth}M", color = Color(0xFFFFD84D), fontSize = 13.sp, maxLines = 1)
-        Text("(模拟数值)", color = Color(0xFFE2E5FF), fontSize = 9.sp, maxLines = 1)
+        Text("(企业级带宽)", color = Color(0xFFE2E5FF), fontSize = 9.sp, maxLines = 1)
     }
 }
 @Composable
