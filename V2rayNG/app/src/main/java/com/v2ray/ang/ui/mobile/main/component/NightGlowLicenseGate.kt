@@ -56,14 +56,20 @@ fun NightGlowLicenseGate() {
 
     LaunchedEffect(context) {
         try {
-            popupSettings = withContext(Dispatchers.IO) { NightGlowLicenseManager.fetchPopupSettings(context) }
-            snapshot = withContext(Dispatchers.IO) { NightGlowLicenseManager.refresh(context) }
+            popupSettings = withContext(Dispatchers.IO) {
+                NightGlowLicenseManager.fetchPopupSettings(context)
+            }
+            snapshot = withContext(Dispatchers.IO) {
+                NightGlowLicenseManager.refresh(context)
+            }
         } finally {
             busy = false
         }
         while (true) {
             delay(1_000L)
-            snapshot = withContext(Dispatchers.IO) { NightGlowLicenseManager.cached(context) }
+            snapshot = withContext(Dispatchers.IO) {
+                NightGlowLicenseManager.cached(context)
+            }
         }
     }
 
@@ -103,7 +109,7 @@ fun NightGlowLicenseGate() {
                             CircularProgressIndicator()
                             Text(stringResource(R.string.nightglow_license_checking))
                         }
-                    }
+                    } else {
                         if (snapshot.activated) {
                             Text(stringResource(R.string.nightglow_license_needs_network))
                         }
@@ -140,7 +146,7 @@ fun NightGlowLicenseGate() {
                                     busy = false
                                 }
                             },
-                            enabled = card.isNotBlank(),
+                            enabled = card.isNotBlank() && !busy,
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(contentColor = buttonTextColor)
                         ) {
@@ -161,6 +167,7 @@ fun NightGlowLicenseGate() {
                                         busy = false
                                     }
                                 },
+                                enabled = !busy,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(stringResource(R.string.nightglow_license_recheck))
