@@ -272,6 +272,10 @@ fun MainScreen(
                         .align(Alignment.BottomCenter)
                         .onSizeChanged { bottomBarHeightPx = it.height }
                 )
+                // Draw above page content; Canvas is visual-only and does not intercept taps.
+                if (isRunning) {
+                    GoldenDragonOverlay(modifier = Modifier.fillMaxSize())
+                }
             }
         }
     }
