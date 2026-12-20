@@ -69,9 +69,12 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
+        timeout-minutes: 10
         run: ./gradlew test --stacktrace
 
+      # Always attempt packaging even if unit tests fail or time out.
       - name: Build debug APKs
+        if: always() && !cancelled()
         run: ./gradlew assemblePlaystoreDebug assembleFdroidDebug --stacktrace
 
       - name: Upload test results
@@ -79,6 +82,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: test-results
-          path: V2rayNG/app/build/reports/tests/
+          path: |
+            V2rayNG/app/build/reports/tests/
+            V2rayNG/app/build/outputs/apk/
           retention-days: 7
 
