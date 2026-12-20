@@ -496,7 +496,7 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isRunning) 100 else 2600, easing = LinearEasing),
+            animation = tween(durationMillis = 100, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "ring-rotation"
