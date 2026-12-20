@@ -379,32 +379,39 @@ fun MainScreen(
                 }
                 Spacer(modifier = Modifier.height(14.dp))
                 FlowRing(isRunning = isRunning) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(18.dp)
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("N G", color = Color(0xFF8DEBFF), style = MaterialTheme.typography.labelLarge)
-                        Text("CORE", color = Color(0xFF16DFFF), style = MaterialTheme.typography.headlineLarge)
-                        Text(
-                            "NEURAL LINK  ·  ONLINE",
-                            color = Color(0xFF8DCFE8),
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            if (isRunning) "已连接" else "尚未连接",
-                            color = if (isRunning) Color(0xFF45F0B1) else Color(0xFF9CB6C8),
-                            style = MaterialTheme.typography.headlineSmall
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        MainBottomBar(
-                            displayText = displayText,
+                        MechaHeadGraphic(
                             isRunning = isRunning,
-                            isDarkTheme = true,
-                            onAction = onAction,
-                            modifier = Modifier.width(150.dp)
+                            modifier = Modifier.fillMaxSize()
                         )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.padding(top = 52.dp)
+                        ) {
+                            Text(
+                                "NIGHTGLOW CORE",
+                                color = Color(0xFF8DEBFF),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                if (isRunning) "已连接" else "尚未连接",
+                                color = if (isRunning) Color(0xFF45F0B1) else Color(0xFF9CB6C8),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            MainBottomBar(
+                                displayText = displayText,
+                                isRunning = isRunning,
+                                isDarkTheme = true,
+                                onAction = onAction,
+                                modifier = Modifier.width(150.dp)
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -653,6 +660,86 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
         ) {
             content()
         }
+    }
+}
+
+@Composable
+private fun MechaHeadGraphic(isRunning: Boolean, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.padding(8.dp)) {
+        val sx = size.width / 260f
+        val sy = size.height / 260f
+        fun p(x: Float, y: Float) = Offset(x * sx, y * sy)
+        val shell = androidx.compose.ui.graphics.Path().apply {
+            moveTo(p(130f, 18f).x, p(130f, 18f).y)
+            lineTo(p(166f, 34f).x, p(166f, 34f).y)
+            lineTo(p(204f, 42f).x, p(204f, 42f).y)
+            lineTo(p(232f, 78f).x, p(232f, 78f).y)
+            lineTo(p(220f, 142f).x, p(220f, 142f).y)
+            lineTo(p(198f, 188f).x, p(198f, 188f).y)
+            lineTo(p(166f, 222f).x, p(166f, 222f).y)
+            lineTo(p(130f, 244f).x, p(130f, 244f).y)
+            lineTo(p(94f, 222f).x, p(94f, 222f).y)
+            lineTo(p(62f, 188f).x, p(62f, 188f).y)
+            lineTo(p(40f, 142f).x, p(40f, 142f).y)
+            lineTo(p(28f, 78f).x, p(28f, 78f).y)
+            lineTo(p(56f, 42f).x, p(56f, 42f).y)
+            lineTo(p(94f, 34f).x, p(94f, 34f).y)
+            close()
+        }
+        val edge = if (isRunning) Color(0xFF43F4D2) else Color(0xFF35DFFF)
+        drawPath(shell, brush = Brush.linearGradient(listOf(Color(0xCC263F55), Color(0xEE101D2B), Color(0xCC263F55))))
+        drawPath(shell, color = edge.copy(alpha = .95f), style = Stroke(width = 2.4.dp.toPx()))
+        val brow = androidx.compose.ui.graphics.Path().apply {
+            moveTo(p(66f, 92f).x, p(66f, 92f).y)
+            lineTo(p(103f, 72f).x, p(103f, 72f).y)
+            lineTo(p(130f, 84f).x, p(130f, 84f).y)
+            lineTo(p(157f, 72f).x, p(157f, 72f).y)
+            lineTo(p(194f, 92f).x, p(194f, 92f).y)
+            lineTo(p(178f, 116f).x, p(178f, 116f).y)
+            lineTo(p(146f, 106f).x, p(146f, 106f).y)
+            lineTo(p(130f, 116f).x, p(130f, 116f).y)
+            lineTo(p(114f, 106f).x, p(114f, 106f).y)
+            lineTo(p(82f, 116f).x, p(82f, 116f).y)
+            close()
+        }
+        drawPath(brow, color = Color(0xFF07121D))
+        val leftEye = androidx.compose.ui.graphics.Path().apply {
+            moveTo(p(72f, 99f).x, p(72f, 99f).y)
+            lineTo(p(108f, 87f).x, p(108f, 87f).y)
+            lineTo(p(119f, 101f).x, p(119f, 101f).y)
+            lineTo(p(91f, 108f).x, p(91f, 108f).y)
+            close()
+        }
+        val rightEye = androidx.compose.ui.graphics.Path().apply {
+            moveTo(p(188f, 99f).x, p(188f, 99f).y)
+            lineTo(p(152f, 87f).x, p(152f, 87f).y)
+            lineTo(p(141f, 101f).x, p(141f, 101f).y)
+            lineTo(p(169f, 108f).x, p(169f, 108f).y)
+            close()
+        }
+        val eyeGlow = if (isRunning) Color(0xFF62FFD7) else Color(0xFF35DFFF)
+        drawPath(leftEye, color = eyeGlow, style = Stroke(width = 4.dp.toPx()))
+        drawPath(rightEye, color = eyeGlow, style = Stroke(width = 4.dp.toPx()))
+        drawLine(edge, p(130f, 34f), p(130f, 70f), 3.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(edge.copy(alpha = .75f), p(130f, 120f), p(130f, 178f), 2.dp.toPx(), cap = StrokeCap.Round)
+        val jaw = androidx.compose.ui.graphics.Path().apply {
+            moveTo(p(78f, 132f).x, p(78f, 132f).y)
+            lineTo(p(105f, 144f).x, p(105f, 144f).y)
+            lineTo(p(115f, 178f).x, p(115f, 178f).y)
+            lineTo(p(130f, 192f).x, p(130f, 192f).y)
+            lineTo(p(145f, 178f).x, p(145f, 178f).y)
+            lineTo(p(155f, 144f).x, p(155f, 144f).y)
+            lineTo(p(182f, 132f).x, p(182f, 132f).y)
+            lineTo(p(168f, 194f).x, p(168f, 194f).y)
+            lineTo(p(130f, 226f).x, p(130f, 226f).y)
+            lineTo(p(92f, 194f).x, p(92f, 194f).y)
+            close()
+        }
+        drawPath(jaw, color = Color(0xAA0A1723))
+        drawPath(jaw, color = edge.copy(alpha = .8f), style = Stroke(width = 1.7.dp.toPx()))
+        drawLine(Color(0xFF9B70FF), p(53f, 145f), p(78f, 166f), 3.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(Color(0xFF9B70FF), p(207f, 145f), p(182f, 166f), 3.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(edge.copy(alpha = .85f), p(108f, 211f), p(152f, 211f), 2.dp.toPx(), cap = StrokeCap.Round)
     }
 }
 
