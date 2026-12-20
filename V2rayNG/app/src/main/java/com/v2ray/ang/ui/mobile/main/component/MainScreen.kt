@@ -24,7 +24,6 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.handler.MmkvManager
-import com.v2ray.ang.handler.SpeedtestManager
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.Instant
@@ -89,8 +88,6 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 fun MainScreen(
@@ -154,7 +151,6 @@ fun MainScreen(
     var showDelDuplicateConfirm by remember { mutableStateOf(false) }
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
     var showSubscriptionUpdateDialog by remember { mutableStateOf(false) }
-    var showNetworkSpeedTest by remember { mutableStateOf(false) }
     var showRemoveConfirm by rememberSaveable(stateSaver = ServerDeleteTarget.Saver) {
         mutableStateOf<ServerDeleteTarget?>(null)
     }
@@ -225,9 +221,6 @@ fun MainScreen(
     }
     if (shareQRCodeBitmap != null) {
         QRCodeDialog(bitmap = shareQRCodeBitmap, onDismiss = { onAction(MainAction.DismissQRCodeDialog) })
-    }
-    if (showNetworkSpeedTest) {
-        NetworkSpeedTestDialog(onDismiss = { showNetworkSpeedTest = false })
     }
     if (showSubscriptionUpdateDialog) {
         SubscriptionUpdateDialog(
@@ -433,15 +426,6 @@ fun MainScreen(
                     TrafficMetric("累计用流量", formatTrafficBytes(totalBytes), Modifier.weight(1f))
                 }
                 Spacer(modifier = Modifier.height(12.dp))
-                androidx.compose.material3.Button(
-                    onClick = { showNetworkSpeedTest = true },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp)
-                ) {
-                    Text("网络测速", style = MaterialTheme.typography.titleMedium)
-                }
-                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = if (isRunning) "VPN 已连接" else "点击圆形按钮连接",
                     color = Color(0xFFB7A77A),
@@ -665,54 +649,3 @@ private fun formatTrafficBytes(bytes: Long): String {
 }
 
  
-@Composable
-private fun NetworkSpeedTestDialog(onDismiss: () -> Unit) {
-    var isTesting by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf<SpeedtestManager.NetworkSpeedTestResult?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-
-    AlertDialog(
-        onDismissRequest = { if (!isTesting) onDismiss() },
-        title = { Text("网络测速") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("使用 Cloudflare 测速节点测试当前网络。")
-                if (isTesting) {
-                    androidx.compose.material3.CircularProgressIndicator()
-                    Text("正在测速，请稍候…")
-                }
-                result?.let {
-                    Text("延迟：${it.latencyMs} ms")
-                    Text("下载速度：${String.format(java.util.Locale.US, "%.2f", it.downloadMbps)} Mbps")
-                    Text("上传速度：${String.format(java.util.Locale.US, "%.2f", it.uploadMbps)} Mbps")
-                }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = !isTesting,
-                onClick = {
-                    isTesting = true
-                    result = null
-                    error = null
-                    scope.launch {
-                        try {
-                            result = withContext(Dispatchers.IO) {
-                                SpeedtestManager.runNetworkSpeedTest()
-                            }
-                        } catch (e: Exception) {
-                            error = "测速失败：${e.message ?: "网络连接异常"}"
-                        } finally {
-                            isTesting = false
-                        }
-                    }
-                }
-            ) { Text(if (result == null) "开始测速" else "重新测速") }
-        },
-        dismissButton = {
-            TextButton(enabled = !isTesting, onClick = onDismiss) { Text("关闭") }
-        }
-    )
-}
