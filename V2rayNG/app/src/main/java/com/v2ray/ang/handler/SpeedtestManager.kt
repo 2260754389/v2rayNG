@@ -94,6 +94,8 @@ object SpeedtestManager {
 }
 
  
+
+
     data class NetworkSpeedTestResult(
         val latencyMs: Long,
         val downloadMbps: Double,
@@ -121,7 +123,6 @@ object SpeedtestManager {
             }
         }
         val latency = latencySamples.sorted()[1]
-
         val downloadBytes = 10_000_000
         val downloadStart = System.nanoTime()
         val download = (java.net.URL("https://speed.cloudflare.com/__down?bytes=$downloadBytes").openConnection()
@@ -171,3 +172,5 @@ object SpeedtestManager {
         val uploadMbps = uploadBytes.size * 8.0 / uploadSeconds / 1_000_000.0
         return NetworkSpeedTestResult(latency, downloadMbps, uploadMbps)
     }
+
+}
