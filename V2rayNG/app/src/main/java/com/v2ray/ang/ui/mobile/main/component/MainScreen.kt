@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -75,6 +76,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
@@ -84,6 +86,8 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun MainScreen(
@@ -118,6 +122,18 @@ fun MainScreen(
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
+    var marqueeSettings by remember {
+        mutableStateOf(NightGlowLicenseManager.MarqueeSettings(false, "欢迎使用夜光宝盒 VPN！", "#FFFFFF", 14, "normal"))
+    }
+    LaunchedEffect(appContext) {
+        while (true) {
+            val latest = withContext(Dispatchers.IO) {
+                NightGlowLicenseManager.fetchMarqueeSettings(appContext)
+            }
+            marqueeSettings = latest
+            delay(60_000)
+        }
+    }
     var licenseSnapshot by remember { mutableStateOf(NightGlowLicenseManager.cached(appContext)) }
     LaunchedEffect(appContext) {
         while (true) {
@@ -313,6 +329,47 @@ fun MainScreen(
                     Column(horizontalAlignment = Alignment.Start) {
                         Text("夜光宝盒 VPN", color = Color.White, style = MaterialTheme.typography.headlineMedium)
                         Text("极速 · 稳定 · 安全", color = Color(0xFF9BCBFF), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                if (marqueeSettings.enabled) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF111A3D), Color(0xFF211747), Color(0xFF101B3B))
+                                ),
+                                RoundedCornerShape(16.dp)
+                            )
+                            .border(
+                                1.5.dp,
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF00DFFF), Color(0xFF7865FF), Color(0xFFC34BFF))
+                                ),
+                                RoundedCornerShape(16.dp)
+                            )
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("公告", color = Color(0xFF8DEBFF), style = MaterialTheme.typography.labelMedium)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = marqueeSettings.text,
+                            color = Color(android.graphics.Color.parseColor(marqueeSettings.color)),
+                            fontSize = marqueeSettings.fontSize.sp,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .weight(1f)
+                                .basicMarquee(
+                                    iterations = Int.MAX_VALUE,
+                                    velocity = when (marqueeSettings.speed) {
+                                        "slow" -> 30.dp
+                                        "fast" -> 100.dp
+                                        else -> 60.dp
+                                    }
+                                )
+                        )
                     }
                 }
                 Spacer(modifier = Modifier.height(22.dp))
