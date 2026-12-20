@@ -185,3 +185,5 @@ jobs:
           tag: ${{ inputs.release_tag }}
           file_glob: true
           prerelease: true
+
+# Trigger F-Droid build for the latest NightGlow UI update.
