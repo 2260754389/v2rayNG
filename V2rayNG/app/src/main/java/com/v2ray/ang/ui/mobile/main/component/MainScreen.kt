@@ -496,11 +496,12 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 100, easing = LinearEasing),
+            animation = tween(durationMillis = 50, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "ring-rotation"
     )
+    val displayedRotation = if (isRunning) rotation else 0f
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(304.dp)) {
         Canvas(modifier = Modifier.size(304.dp)) {
             val center = Offset(size.width / 2f, size.height / 2f)
@@ -535,7 +536,7 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
                     listOf(Color(0xFF00E5FF), Color(0xFF7865FF), Color(0xFFFFD76A), Color(0xFF00E5FF)),
                     center = center
                 ),
-                startAngle = rotation,
+                startAngle = displayedRotation,
                 sweepAngle = 112f,
                 useCenter = false,
                 topLeft = Offset(stroke, stroke),
@@ -544,7 +545,7 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
             )
             drawArc(
                 color = Color(0xFF9A78FF),
-                startAngle = rotation + 165f,
+                startAngle = displayedRotation + 165f,
                 sweepAngle = 76f,
                 useCenter = false,
                 topLeft = Offset(18.dp.toPx(), 18.dp.toPx()),
@@ -553,7 +554,7 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
             )
             drawArc(
                 color = Color(0xFFFFD76A),
-                startAngle = rotation + 265f,
+                startAngle = displayedRotation + 265f,
                 sweepAngle = 38f,
                 useCenter = false,
                 topLeft = Offset(27.dp.toPx(), 27.dp.toPx()),
