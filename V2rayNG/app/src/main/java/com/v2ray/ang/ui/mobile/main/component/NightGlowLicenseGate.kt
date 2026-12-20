@@ -178,8 +178,6 @@ fun NightGlowLicenseGate() {
             }
         }
     }
-}
-
     NightGlowAnnouncementPopup()
 }
 
