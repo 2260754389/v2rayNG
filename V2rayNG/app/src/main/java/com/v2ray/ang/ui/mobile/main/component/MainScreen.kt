@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -293,7 +294,7 @@ fun MainScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFF171A3A), Color(0xFF0C1028), Color(0xFF040713))))
+                .background(Brush.verticalGradient(listOf(Color(0xFF101A28), Color(0xFF080F1A), Color(0xFF03070D))))
                 .padding(innerPadding),
             contentAlignment = Alignment.Center
         ) {
@@ -310,7 +311,7 @@ fun MainScreen(
                 )
                 stars.forEachIndexed { index, point ->
                     drawCircle(
-                        color = Color(0xFFFFE7A0).copy(alpha = if (index % 2 == 0) .65f else .3f),
+                        color = Color(0xFF42DFFF).copy(alpha = if (index % 2 == 0) .65f else .3f),
                         radius = if (index % 3 == 0) 2.2.dp.toPx() else 1.2.dp.toPx(),
                         center = point
                     )
@@ -326,11 +327,11 @@ fun MainScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    Text("◇", color = Color(0xFF13D9FF), style = MaterialTheme.typography.headlineLarge)
+                    Text("⬡", color = Color(0xFF35DFFF), style = MaterialTheme.typography.headlineLarge)
                     Spacer(Modifier.width(10.dp))
                     Column(horizontalAlignment = Alignment.Start) {
                         Text("夜光宝盒 VPN", color = Color.White, style = MaterialTheme.typography.headlineMedium)
-                        Text("极速 · 稳定 · 安全", color = Color(0xFF9BCBFF), style = MaterialTheme.typography.labelMedium)
+                        Text("NIGHTGLOW SYSTEM  /  SECURE TUNNEL", color = Color(0xFF70BBD0), style = MaterialTheme.typography.labelSmall)
                     }
                 }
                 if (marqueeSettings.enabled) {
@@ -340,14 +341,14 @@ fun MainScreen(
                             .fillMaxWidth()
                             .background(
                                 Brush.linearGradient(
-                                    listOf(Color(0xFF111A3D), Color(0xFF211747), Color(0xFF101B3B))
+                                    listOf(Color(0xFF172A38), Color(0xFF101C2A), Color(0xFF0B1722))
                                 ),
-                                RoundedCornerShape(16.dp)
+                                CutCornerShape(10.dp)
                             )
                             .border(
                                 1.5.dp,
                                 Brush.linearGradient(
-                                    listOf(Color(0xFF00DFFF), Color(0xFF7865FF), Color(0xFFC34BFF))
+                                    listOf(Color(0xFF32E5FF), Color(0xFF3C83FF), Color(0xFF9B62FF))
                                 ),
                                 RoundedCornerShape(16.dp)
                             )
@@ -374,24 +375,24 @@ fun MainScreen(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(14.dp))
                 FlowRing(isRunning = isRunning) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                         modifier = Modifier.padding(18.dp)
                     ) {
-                        Text("♛", color = Color(0xFFFFD76A), style = MaterialTheme.typography.headlineMedium)
-                        Text("∞", color = Color(0xFF16DFFF), style = MaterialTheme.typography.displayLarge)
+                        Text("N G", color = Color(0xFF8DEBFF), style = MaterialTheme.typography.labelLarge)
+                        Text("CORE", color = Color(0xFF16DFFF), style = MaterialTheme.typography.headlineLarge)
                         Text(
-                            "不限速～无限流量",
-                            color = Color(0xFFFFE7A0),
+                            "NEURAL LINK  ·  ONLINE",
+                            color = Color(0xFF8DCFE8),
                             style = MaterialTheme.typography.titleLarge
                         )
                         Spacer(Modifier.height(10.dp))
                         Text(
                             if (isRunning) "已连接" else "尚未连接",
-                            color = if (isRunning) Color(0xFF29E889) else Color(0xFFB9C9E8),
+                            color = if (isRunning) Color(0xFF45F0B1) else Color(0xFF9CB6C8),
                             style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(Modifier.height(8.dp))
@@ -400,19 +401,19 @@ fun MainScreen(
                             isRunning = isRunning,
                             isDarkTheme = true,
                             onAction = onAction,
-                            modifier = Modifier.width(220.dp)
+                            modifier = Modifier.width(150.dp)
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     "连接时长",
-                    color = Color(0xFFB9D9FF),
+                    color = Color(0xFF8DBBD0),
                     style = MaterialTheme.typography.labelLarge
                 )
                 Text(
                     if (isRunning) formatConnectionDuration(connectionElapsedSeconds) else "00:00:00",
-                    color = Color(0xFF16E6E8),
+                    color = Color(0xFF45E5FF),
                     style = MaterialTheme.typography.headlineMedium
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -430,7 +431,7 @@ fun MainScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = if (isRunning) "VPN 已连接" else "点击圆形按钮连接",
-                    color = Color(0xFFB7A77A),
+                    color = Color(0xFF7EA8B8),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -468,12 +469,12 @@ private fun LicenseTimeCard(snapshot: NightGlowLicenseManager.Snapshot) {
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                Brush.linearGradient(listOf(Color(0xFF071B43), Color(0xFF171044), Color(0xFF101A3B))),
-                RoundedCornerShape(22.dp)
+                Brush.linearGradient(listOf(Color(0xFF142B3A), Color(0xFF10202E), Color(0xFF0B1722))),
+                CutCornerShape(14.dp)
             )
             .border(
                 1.5.dp,
-                Brush.linearGradient(listOf(Color(0xFF00DFFF), Color(0xFF5C62FF), Color(0xFFC34BFF))),
+                Brush.linearGradient(listOf(Color(0xFF35E4FF), Color(0xFF4C8FFF), Color(0xFF9B62FF))),
                 RoundedCornerShape(22.dp)
             )
             .height(88.dp)
@@ -539,9 +540,9 @@ private fun TrafficMetric(label: String, value: String, modifier: Modifier = Mod
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
-            .background(Brush.linearGradient(listOf(Color(0xFF062B59), Color(0xFF17104A), Color(0xFF100D31))), RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF153449), Color(0xFF101F31), Color(0xFF0A1420))), CutCornerShape(12.dp))
             .height(88.dp)
-            .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFF00D9FF), Color(0xFF8B35FF))), RoundedCornerShape(18.dp))
+            .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFF35E4FF), Color(0xFF756BFF))), RoundedCornerShape(18.dp))
             .padding(horizontal = 8.dp, vertical = 10.dp)
     ) {
         Text(label, color = Color(0xFFB8C0E2), style = MaterialTheme.typography.bodySmall)
@@ -569,7 +570,7 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
             val radius = size.minDimension / 2f
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x553A5BFF), Color(0x22202C75), Color.Transparent),
+                    colors = listOf(Color(0x5541CFFF), Color(0x22202C75), Color.Transparent),
                     center = center,
                     radius = radius
                 ),
@@ -577,24 +578,24 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
                 center = center
             )
             drawCircle(
-                color = Color(0x553A8BFF),
+                color = Color(0x6653D9FF),
                 radius = radius * .88f,
                 style = Stroke(width = 1.dp.toPx())
             )
             drawCircle(
-                color = Color(0x665A3DAB),
+                color = Color(0x667A72B8),
                 radius = radius * .78f,
                 style = Stroke(width = 2.dp.toPx())
             )
             drawCircle(
-                color = Color(0x66FFD76A),
+                color = Color(0x6649DFFF),
                 radius = radius * .70f,
                 style = Stroke(width = 1.dp.toPx())
             )
             val stroke = 6.dp.toPx()
             drawArc(
                 brush = Brush.sweepGradient(
-                    listOf(Color(0xFF00E5FF), Color(0xFF7865FF), Color(0xFFFFD76A), Color(0xFF00E5FF)),
+                    listOf(Color(0xFF00E5FF), Color(0xFF477CFF), Color(0xFFB36CFF), Color(0xFF00E5FF)),
                     center = center
                 ),
                 startAngle = displayedRotation,
@@ -614,7 +615,7 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
                 style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
             )
             drawArc(
-                color = Color(0xFFFFD76A),
+                color = Color(0xFF48DFFF),
                 startAngle = displayedRotation + 265f,
                 sweepAngle = 38f,
                 useCenter = false,
@@ -628,10 +629,10 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
             modifier = Modifier
                 .size(238.dp)
                 .background(
-                    Brush.radialGradient(listOf(Color(0xFF202B62), Color(0xFF101735), Color(0xFF080D20))),
-                    RoundedCornerShape(120.dp)
+                    Brush.radialGradient(listOf(Color(0xFF193B4A), Color(0xFF102433), Color(0xFF07111B))),
+                    CutCornerShape(34.dp)
                 )
-                .border(1.dp, Color(0x6655DFFF), RoundedCornerShape(120.dp))
+                .border(2.dp, Brush.linearGradient(listOf(Color(0xFF35E4FF), Color(0xFF526FFF), Color(0xFF9B62FF))), CutCornerShape(34.dp))
         ) {
             content()
         }
