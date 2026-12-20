@@ -336,25 +336,25 @@ fun MainScreen(
                             style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(Modifier.height(8.dp))
-                        Text(
-                            "连接时长",
-                            color = Color(0xFFB9D9FF),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        Text(
-                            if (isRunning) formatConnectionDuration(connectionElapsedSeconds) else "00:00:00",
-                            color = Color(0xFF16E6E8),
-                            style = MaterialTheme.typography.headlineMedium
+                        MainBottomBar(
+                            displayText = displayText,
+                            isRunning = isRunning,
+                            isDarkTheme = true,
+                            onAction = onAction,
+                            modifier = Modifier.width(220.dp)
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
-                MainBottomBar(
-                    displayText = displayText,
-                    isRunning = isRunning,
-                    isDarkTheme = true,
-                    onAction = onAction,
-                    modifier = Modifier.width(220.dp)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "连接时长",
+                    color = Color(0xFFB9D9FF),
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Text(
+                    if (isRunning) formatConnectionDuration(connectionElapsedSeconds) else "00:00:00",
+                    color = Color(0xFF16E6E8),
+                    style = MaterialTheme.typography.headlineMedium
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 LicenseTimeCard(licenseSnapshot)
@@ -496,7 +496,7 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isRunning) 700 else 2600, easing = LinearEasing),
+            animation = tween(durationMillis = if (isRunning) 100 else 2600, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "ring-rotation"
