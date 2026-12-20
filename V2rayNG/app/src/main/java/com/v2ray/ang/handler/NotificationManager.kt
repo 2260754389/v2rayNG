@@ -93,7 +93,7 @@ object NotificationManager {
 
         mBuilder = NotificationCompat.Builder(service, channelId)
             .setSmallIcon(R.drawable.ic_stat_nightglow)
-            .setContentTitle(service.getString(R.string.app_name))
+            .setContentTitle("夜光宝盒VPN")
             .setContentText("已连接")
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
