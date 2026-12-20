@@ -10,8 +10,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.HttpURLConnection.HTTP_OK
 import java.net.URL
+import java.security.MessageDigest
 import java.util.Locale
-import java.util.UUID
 
 /**
  * Owns NightGlow's server-issued one-hour license state.
@@ -134,13 +134,25 @@ object NightGlowLicenseManager {
         Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
     }.getOrDefault(-1)
 
-    private fun readState(createDeviceId: Boolean = false): JSONObject {
+    private fun stableDeviceId(context: Context): String {
+        val androidId = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ANDROID_ID
+        ).orEmpty()
+        require(androidId.isNotBlank()) { "设备标识不可用" }
+        return MessageDigest.getInstance("SHA-256")
+            .digest(androidId.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+    }
+
+    private fun readState(context: Context? = null, createDeviceId: Boolean = false): JSONObject {
         val stored = MmkvManager.decodeSettingsString(STORAGE_KEY)
         val state = runCatching {
             if (stored.isNullOrBlank()) JSONObject() else JSONObject(stored)
         }.getOrElse { JSONObject() }
         if (createDeviceId && state.optString("device_id").isBlank()) {
-            state.put("device_id", UUID.randomUUID().toString())
+            requireNotNull(context) { "创建设备标识需要 Context" }
+            state.put("device_id", stableDeviceId(context))
             writeState(state)
         }
         return state
@@ -187,7 +199,7 @@ object NightGlowLicenseManager {
     /** Network failure may use a same-boot monotonic cache, never one carried across reboot. */
     fun refresh(context: Context): Snapshot = synchronized(stateLock) {
         try {
-            val state = readState(createDeviceId = true)
+            val state = readState(context = context, createDeviceId = true)
             val token = state.optString("token")
             if (token.isBlank()) return@synchronized Snapshot(false, false, 0L, 0L)
 
