@@ -292,6 +292,77 @@ object NightGlowLicenseManager {
     }
 
     /**
+     * Verifies authorization immediately before starting the VPN.
+     * Only transient transport/server failures may use a same-boot cache, for at most 5 minutes.
+     * Explicit 400/403 responses revoke local authorization immediately.
+     */
+    fun verifyForConnection(context: Context): Snapshot = synchronized(stateLock) {
+        try {
+            val state = readState(context = context, createDeviceId = true)
+            val token = state.optString("token")
+            if (token.isBlank()) return@synchronized Snapshot(false, false, 0L, 0L)
+
+            val requestElapsed = SystemClock.elapsedRealtime()
+            val reply = post(
+                "/api/status",
+                JSONObject()
+                    .put("token", token)
+                    .put("device_id", state.getString("device_id"))
+            )
+
+            if (reply != null && (
+                    reply.httpCode == HttpURLConnection.HTTP_FORBIDDEN ||
+                    reply.httpCode == HttpURLConnection.HTTP_BAD_REQUEST
+                )
+            ) {
+                state.put("token", "")
+                writeState(state)
+                return@synchronized Snapshot(false, false, state.optLong("expires_at", 0L), 0L)
+            }
+
+            if (reply != null && reply.httpCode in 200..299 && reply.body.optBoolean("ok")) {
+                state.put("server_time", reply.body.getLong("server_time"))
+                state.put("expires_at", reply.body.getLong("expires_at"))
+                state.put("permanent", reply.body.optBoolean("permanent", reply.body.optLong("expires_at", 0L) == 0L))
+                state.put("elapsed_at", requestElapsed)
+                state.put("boot_count", currentBootCount(context))
+                writeState(state)
+                return@synchronized cached(context)
+            }
+
+            // Offline grace is measured from the last successful server verification.
+            // Never update elapsed_at on this fallback path.
+            val sameBoot = isSameBoot(
+                state.optInt("boot_count", -1),
+                currentBootCount(context)
+            )
+            val lastVerifiedElapsed = state.optLong("elapsed_at", -1L)
+            val age = requestElapsed - lastVerifiedElapsed
+            val withinGrace = sameBoot && lastVerifiedElapsed >= 0L &&
+                age in 0L..300_000L
+            val snapshot = cached(context)
+            if (withinGrace && snapshot.valid) snapshot
+            else Snapshot(snapshot.activated, false, snapshot.expiresAt, 0L, snapshot.permanent)
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "NightGlow connection authorization failed", e)
+            val state = readState()
+            val requestElapsed = SystemClock.elapsedRealtime()
+            val lastVerifiedElapsed = state.optLong("elapsed_at", -1L)
+            val age = requestElapsed - lastVerifiedElapsed
+            val sameBoot = isSameBoot(
+                state.optInt("boot_count", -1),
+                currentBootCount(context)
+            )
+            val snapshot = cached(context)
+            if (sameBoot && lastVerifiedElapsed >= 0L && age in 0L..300_000L && snapshot.valid) {
+                snapshot
+            } else {
+                Snapshot(snapshot.activated, false, snapshot.expiresAt, 0L, snapshot.permanent)
+            }
+        }
+    }
+
+    /**
      * Fetches centrally managed VPS lines for the currently activated device.
      * The API validates the activation token and device binding before returning any URI.
      * Returns null when the endpoint is unavailable or authorization fails.

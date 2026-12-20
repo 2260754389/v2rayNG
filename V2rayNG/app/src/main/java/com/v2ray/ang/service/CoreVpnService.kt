@@ -103,30 +103,31 @@ class CoreVpnService : VpnService(), ServiceControl {
             return START_NOT_STICKY
         }
         LogUtil.i(AppConfig.TAG, "StartCore-VPN: Service command received, systemVpnStart=$isSystemVpnStart")
-        // The UI refreshes the server-issued baseline after activation and after reboot.
-        // Only monotonic cached state is read in this framework callback.
-        if (!NightGlowLicenseManager.cached(this).valid) {
-            LogUtil.w(AppConfig.TAG, "StartCore-VPN: Start blocked because no valid license is cached")
-            if (isRunning) {
-                stopAllService()
-            } else {
-                unlockStart()
-                stopSelf(startId)
+        // Perform network authorization off the main thread before creating the TUN interface.
+        Thread({
+            val authorization = NightGlowLicenseManager.verifyForConnection(applicationContext)
+            licenseExpiryHandler.post {
+                if (!authorization.valid) {
+                    LogUtil.w(AppConfig.TAG, "StartCore-VPN: Server authorization denied or offline grace expired")
+                    if (isRunning) stopAllService() else {
+                        unlockStart()
+                        stopSelf(startId)
+                    }
+                    return@post
+                }
+                if (!setupVpnService()) {
+                    unlockStart()
+                    stopSelf(startId)
+                    return@post
+                }
+                startService()
+                if (isRunning) {
+                    licenseExpiryHandler.removeCallbacks(licenseExpiryCheck)
+                    licenseExpiryHandler.postDelayed(licenseExpiryCheck, 1_000L)
+                }
             }
-            return START_NOT_STICKY
-        }
-        if (!setupVpnService()) {
-            unlockStart()
-            // Stop service if setup fails to avoid infinite restart loops (START_STICKY)
-            stopSelf()
-            return START_NOT_STICKY
-        }
-        startService()
-        if (isRunning) {
-            licenseExpiryHandler.removeCallbacks(licenseExpiryCheck)
-            licenseExpiryHandler.postDelayed(licenseExpiryCheck, 1_000L)
-        }
-        return START_STICKY
+        }, "NightGlow-License-Verify").start()
+        return START_NOT_STICKY
     }
 
     override fun getService(): Service {
