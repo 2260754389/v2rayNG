@@ -291,6 +291,44 @@ object NightGlowLicenseManager {
         }
     }
 
+    /**
+     * Fetches centrally managed VPS lines for the currently activated device.
+     * The API validates the activation token and device binding before returning any URI.
+     * Returns null when the endpoint is unavailable or authorization fails.
+     */
+    fun fetchVpsLineUris(context: Context): List<String>? {
+        val snapshot = refresh(context)
+        if (!snapshot.valid) return null
+        val state = readState()
+        val token = state.optString("token")
+        val deviceId = state.optString("device_id")
+        if (token.isBlank() || deviceId.isBlank()) return null
+
+        return try {
+            val reply = post(
+                "/api/vps-lines",
+                JSONObject()
+                    .put("token", token)
+                    .put("device_id", deviceId)
+            ) ?: return null
+            if (reply.httpCode !in 200..299 || !reply.body.optBoolean("ok")) return null
+            val lines = reply.body.optJSONArray("lines") ?: return emptyList()
+            buildList {
+                for (index in 0 until lines.length()) {
+                    val uri = lines.optJSONObject(index)?.optString("uri").orEmpty().trim()
+                    if (uri.startsWith("vmess://", true) ||
+                        uri.startsWith("vless://", true) ||
+                        uri.startsWith("trojan://", true) ||
+                        uri.startsWith("ss://", true)
+                    ) add(uri)
+                }
+            }.distinct()
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "NightGlow VPS line sync failed", e)
+            null
+        }
+    }
+
     fun activate(context: Context, card: String): ActivationResult = synchronized(stateLock) {
         val normalized = card.trim().uppercase(Locale.ROOT)
         if (normalized.isBlank()) {
