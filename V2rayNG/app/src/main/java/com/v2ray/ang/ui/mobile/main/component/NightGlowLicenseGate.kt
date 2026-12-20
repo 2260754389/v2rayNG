@@ -81,14 +81,6 @@ fun NightGlowLicenseGate() {
     val buttonTextColor = popup.buttonTextColor.toComposeColor()
 
     if (!snapshot.valid) {
-                        Text(stringResource(R.string.nightglow_license_expiry, formatExpiry(snapshot.expiresAt)))
-                        Text(stringResource(R.string.nightglow_license_remaining, formatRemaining(snapshot.remainingSeconds)))
-                    }
-                    if (message.isNotBlank()) Text(message, color = descriptionColor)
-                }
-            }
-        }
-    } else {
         Dialog(onDismissRequest = {}) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -111,7 +103,7 @@ fun NightGlowLicenseGate() {
                             CircularProgressIndicator()
                             Text(stringResource(R.string.nightglow_license_checking))
                         }
-                    } else {
+                    }
                         if (snapshot.activated) {
                             Text(stringResource(R.string.nightglow_license_needs_network))
                         }
