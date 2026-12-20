@@ -27,7 +27,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.min
 
 object NotificationManager {
-    private const val NOTIFICATION_ID = 1
+    // Use a fresh notification identity so Android does not keep rendering a cached legacy small icon.
+    private const val NOTIFICATION_ID = 2
     private const val NOTIFICATION_PENDING_INTENT_CONTENT = 0
     private const val NOTIFICATION_PENDING_INTENT_STOP_V2RAY = 1
     private const val NOTIFICATION_PENDING_INTENT_RESTART_V2RAY = 2
