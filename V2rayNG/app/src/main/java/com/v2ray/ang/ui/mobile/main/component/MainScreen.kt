@@ -96,6 +96,23 @@ fun MainScreen(
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
+    var connectionElapsedSeconds by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(isRunning) {
+        if (isRunning) {
+            var startedAt = MmkvManager.decodeSettingsLong("nightglow_connection_started_at", 0L)
+            if (startedAt <= 0L) {
+                startedAt = System.currentTimeMillis()
+                MmkvManager.encodeSettings("nightglow_connection_started_at", startedAt)
+            }
+            while (true) {
+                connectionElapsedSeconds = ((System.currentTimeMillis() - startedAt) / 1000L).coerceAtLeast(0L)
+                delay(1000)
+            }
+        } else {
+            connectionElapsedSeconds = 0L
+            MmkvManager.encodeSettings("nightglow_connection_started_at", 0L)
+        }
+    }
     val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
     val doubleColumnDisplay = uiState.doubleColumnDisplay
@@ -319,16 +336,27 @@ fun MainScreen(
                             style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(Modifier.height(8.dp))
-                        MainBottomBar(
-                            displayText = displayText,
-                            isRunning = isRunning,
-                            isDarkTheme = true,
-                            onAction = onAction,
-                            modifier = Modifier.width(220.dp)
+                        Text(
+                            "连接时长",
+                            color = Color(0xFFB9D9FF),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Text(
+                            if (isRunning) formatConnectionDuration(connectionElapsedSeconds) else "00:00:00",
+                            color = Color(0xFF16E6E8),
+                            style = MaterialTheme.typography.headlineMedium
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+                MainBottomBar(
+                    displayText = displayText,
+                    isRunning = isRunning,
+                    isDarkTheme = true,
+                    onAction = onAction,
+                    modifier = Modifier.width(220.dp)
+                )
+                Spacer(modifier = Modifier.height(12.dp))
                 LicenseTimeCard(licenseSnapshot)
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -351,6 +379,13 @@ fun MainScreen(
     }
 }
 
+
+private fun formatConnectionDuration(totalSeconds: Long): String {
+    val hours = totalSeconds / 3600L
+    val minutes = (totalSeconds % 3600L) / 60L
+    val seconds = totalSeconds % 60L
+    return String.format(java.util.Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+}
 
 @Composable
 private fun LicenseTimeCard(snapshot: NightGlowLicenseManager.Snapshot) {
@@ -461,7 +496,7 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isRunning) 2200 else 4800, easing = LinearEasing),
+            animation = tween(durationMillis = if (isRunning) 700 else 2600, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "ring-rotation"
