@@ -456,7 +456,15 @@ object NightGlowLicenseManager {
             val state = readState()
             val token = state.optString("token")
             val deviceId = state.optString("device_id")
-            if (token.isBlank() || deviceId.isBlank()) return@synchronized
+            if (token.isBlank() || deviceId.isBlank()) {
+                val nowWall = System.currentTimeMillis()
+                val lastLogWall = prefs.getLong("last_missing_state_log_wall", 0L)
+                if (nowWall < lastLogWall || nowWall - lastLogWall >= 60_000L) {
+                    prefs.edit().putLong("last_missing_state_log_wall", nowWall).apply()
+                    LogUtil.w(AppConfig.TAG, "NightGlow traffic upload skipped: tokenPresent=${token.isNotBlank()}, deviceIdPresent=${deviceId.isNotBlank()}")
+                }
+                return@synchronized
+            }
 
             var eventId = prefs.getString("pending_event_id", null)
             var pendingUp = prefs.getLong("pending_upload_bytes", 0L)
@@ -469,14 +477,23 @@ object NightGlowLicenseManager {
             pendingUp = (pendingUp + uploadBytes.coerceAtLeast(0L)).coerceAtLeast(0L)
             pendingDown = (pendingDown + downloadBytes.coerceAtLeast(0L)).coerceAtLeast(0L)
             val now = SystemClock.elapsedRealtime()
+            val bootCount = currentBootCount(context)
             val lastAttempt = prefs.getLong("last_attempt_elapsed", 0L)
+            val lastAttemptBoot = prefs.getInt("last_attempt_boot_count", -1)
             val editor = prefs.edit()
                 .putString("pending_event_id", eventId)
                 .putLong("pending_upload_bytes", pendingUp)
                 .putLong("pending_download_bytes", pendingDown)
             if (uploadBytes > 0L || downloadBytes > 0L) editor.commit()
-            if (now - lastAttempt < 30_000L || (pendingUp == 0L && pendingDown == 0L)) return@synchronized
-            editor.putLong("last_attempt_elapsed", now).commit()
+            // elapsedRealtime resets after reboot; only apply the 30-second throttle
+            // when the saved attempt belongs to this same boot.
+            val attemptedThisBoot = bootCount >= 0 && lastAttemptBoot == bootCount
+            if ((attemptedThisBoot && now >= lastAttempt && now - lastAttempt < 30_000L) ||
+                (pendingUp == 0L && pendingDown == 0L)
+            ) return@synchronized
+            editor.putLong("last_attempt_elapsed", now)
+                .putInt("last_attempt_boot_count", bootCount)
+                .commit()
 
             try {
                 val reply = post(
@@ -488,6 +505,10 @@ object NightGlowLicenseManager {
                         .put("upload_bytes", pendingUp)
                         .put("download_bytes", pendingDown)
                 ) ?: return@synchronized
+                LogUtil.i(
+                    AppConfig.TAG,
+                    "NightGlow traffic upload response: http=${reply.httpCode}, ok=${reply.body.optBoolean("ok")}, uploadBytes=$pendingUp, downloadBytes=$pendingDown"
+                )
                 if (reply.httpCode in 200..299 && reply.body.optBoolean("ok")) {
                     // accepted=false means this event ID was already stored; it is still safe to clear.
                     if (prefs.getString("pending_event_id", null) == eventId) {
@@ -499,7 +520,7 @@ object NightGlowLicenseManager {
                     }
                 }
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "NightGlow traffic upload failed; pending bytes retained", e)
+                LogUtil.e(AppConfig.TAG, "NightGlow traffic upload failed; pending bytes retained: ${e.javaClass.simpleName}", e)
             }
         }
 
