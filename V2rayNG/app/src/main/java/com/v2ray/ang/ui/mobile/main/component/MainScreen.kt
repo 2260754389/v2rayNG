@@ -18,12 +18,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.runtime.mutableLongStateOf
+import com.v2ray.ang.license.NightGlowLicenseManager
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.handler.MmkvManager
 import kotlinx.coroutines.delay
 import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -97,6 +101,13 @@ fun MainScreen(
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
+    var licenseSnapshot by remember { mutableStateOf(NightGlowLicenseManager.cached(appContext)) }
+    LaunchedEffect(appContext) {
+        while (true) {
+            licenseSnapshot = NightGlowLicenseManager.cached(appContext)
+            delay(1000)
+        }
+    }
 
     val isDarkTheme = LocalDarkTheme.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -317,7 +328,9 @@ fun MainScreen(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+                LicenseTimeCard(licenseSnapshot)
+                Spacer(modifier = Modifier.height(12.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TrafficMetric("下载带宽", "1000M（最高）", Modifier.weight(1f))
                     TrafficMetric("上传带宽", "1000M（最高）", Modifier.weight(1f))
@@ -335,6 +348,93 @@ fun MainScreen(
                 )
             }
         }
+    }
+}
+
+
+@Composable
+private fun LicenseTimeCard(snapshot: NightGlowLicenseManager.Snapshot) {
+    val expiry = when {
+        !snapshot.activated -> "尚未激活"
+        snapshot.permanent -> "永久有效"
+        snapshot.expiresAt > 0L -> runCatching {
+            Instant.ofEpochSecond(snapshot.expiresAt)
+                .atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+        }.getOrDefault("--")
+        else -> "--"
+    }
+    val remaining = when {
+        !snapshot.activated -> "等待激活"
+        snapshot.permanent -> "永久有效"
+        snapshot.remainingSeconds <= 0L -> "00:00:00"
+        else -> formatLicenseRemaining(snapshot.remainingSeconds)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.linearGradient(listOf(Color(0xFF071B43), Color(0xFF171044), Color(0xFF101A3B))),
+                RoundedCornerShape(22.dp)
+            )
+            .border(
+                1.5.dp,
+                Brush.linearGradient(listOf(Color(0xFF00DFFF), Color(0xFF5C62FF), Color(0xFFC34BFF))),
+                RoundedCornerShape(22.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier.weight(1.12f),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("◷", color = Color(0xFF35DFFF), style = MaterialTheme.typography.titleLarge)
+                Text("到期时间", color = Color(0xFFEAF3FF), style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                expiry,
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1
+            )
+        }
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .height(52.dp)
+                .background(Color(0x665D83FF))
+        )
+        Column(
+            modifier = Modifier.weight(.88f),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("⌛", color = Color(0xFFB36BFF), style = MaterialTheme.typography.titleLarge)
+                Text("剩余时间", color = Color(0xFFEAF3FF), style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(5.dp))
+            Text(
+                remaining,
+                color = Color(0xFF16E6E8),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+private fun formatLicenseRemaining(totalSeconds: Long): String {
+    val days = totalSeconds / 86_400L
+    val hours = (totalSeconds % 86_400L) / 3_600L
+    val minutes = (totalSeconds % 3_600L) / 60L
+    val seconds = totalSeconds % 60L
+    return if (days > 0L) {
+        String.format(java.util.Locale.US, "%d天 %02d:%02d:%02d", days, hours, minutes, seconds)
+    } else {
+        String.format(java.util.Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
     }
 }
 
