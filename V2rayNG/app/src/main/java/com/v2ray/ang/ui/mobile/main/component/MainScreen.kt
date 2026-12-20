@@ -294,198 +294,149 @@ fun MainScreen(
         floatingActionButton = {},
         containerColor = Color.Transparent
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFF101A28), Color(0xFF080F1A), Color(0xFF03070D))))
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color(0xFF03051B), Color(0xFF080A2C), Color(0xFF030719))))
+                .padding(innerPadding).verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val stars = listOf(
-                    Offset(size.width * .08f, size.height * .12f),
-                    Offset(size.width * .84f, size.height * .10f),
-                    Offset(size.width * .72f, size.height * .27f),
-                    Offset(size.width * .16f, size.height * .36f),
-                    Offset(size.width * .91f, size.height * .49f),
-                    Offset(size.width * .09f, size.height * .68f),
-                    Offset(size.width * .79f, size.height * .81f),
-                    Offset(size.width * .34f, size.height * .91f)
-                )
-                stars.forEachIndexed { index, point ->
-                    drawCircle(
-                        color = Color(0xFF42DFFF).copy(alpha = if (index % 2 == 0) .65f else .3f),
-                        radius = if (index % 3 == 0) 2.2.dp.toPx() else 1.2.dp.toPx(),
-                        center = point
-                    )
+            Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("☰", color = Color.White, fontSize = 28.sp)
+                Spacer(Modifier.width(9.dp))
+                Text("🧰", fontSize = 32.sp)
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("夜光宝盒", color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                        Text(" VPN", color = Color(0xFFFFD84D), style = MaterialTheme.typography.headlineSmall)
+                    }
+                    Text("畅游网络 · 无限精彩", color = Color(0xFFB8C5F5), style = MaterialTheme.typography.labelMedium)
+                }
+                Text("⚙", color = Color.White, fontSize = 28.sp)
+            }
+            if (marqueeSettings.enabled) {
+                Row(Modifier.fillMaxWidth().background(Color(0xAA11194B), RoundedCornerShape(12.dp))
+                    .border(1.dp, Color(0xFF6E54FF), RoundedCornerShape(12.dp)).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("公告", color = Color(0xFF69DFFF), style = MaterialTheme.typography.labelMedium)
+                    Spacer(Modifier.width(8.dp))
+                    Text(marqueeSettings.text, color = Color(android.graphics.Color.parseColor(marqueeSettings.color)),
+                        fontSize = marqueeSettings.fontSize.sp, maxLines = 1,
+                        modifier = Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE,
+                            velocity = when (marqueeSettings.speed) { "slow" -> 30.dp; "fast" -> 100.dp; else -> 60.dp }))
                 }
             }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Top,
-                modifier = Modifier.fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-            ) {
-                // Neon treasure-box header inspired by the supplied reference.
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("☰", color = Color.White, fontSize = 30.sp)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                        Text("🎁 夜光宝盒 VPN", color = Color.White, style = MaterialTheme.typography.headlineSmall)
-                        Text("畅游网络 · 无限精彩", color = Color(0xFFB9C7FF), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                BandwidthSideCard("↓", "下载带宽", "1000M", Modifier.weight(1f))
+                Box(Modifier.weight(3.2f).height(250.dp), contentAlignment = Alignment.Center) {
+                    InfinityGlobeGraphic(isRunning, Modifier.fillMaxSize())
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("∞", color = Color.White, fontSize = 76.sp, lineHeight = 78.sp)
+                        Text("无限流量", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+                        Text("NIGHTGLOW VPN", color = Color(0xFF91D9FF), style = MaterialTheme.typography.labelSmall)
                     }
-                    Text("⚙", color = Color.White, fontSize = 30.sp)
                 }
-
-                // Central glowing globe with bandwidth badges on both sides.
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(300.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    SideBandwidthCard("↓", "下载带宽", "1000M", Modifier.weight(0.23f), Color(0xFF00BFFF))
-                    Box(modifier = Modifier.weight(0.54f), contentAlignment = Alignment.Center) {
-                        NightGlowHero(isRunning = isRunning, modifier = Modifier.fillMaxWidth().height(286.dp))
-                    }
-                    SideBandwidthCard("↑", "上传带宽", "1000M", Modifier.weight(0.23f), Color(0xFFB14CFF))
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    TrafficMetric("▦  今日已用流量", formatTrafficBytes(todayBytes), Modifier.weight(1f))
-                    TrafficMetric("▤  总共已用流量", formatTrafficBytes(totalBytes), Modifier.weight(1f))
-                }
-
-                Spacer(Modifier.height(12.dp))
-                LicenseTimeCard(licenseSnapshot)
-
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-                        .background(
-                            Brush.horizontalGradient(listOf(Color(0xFF063D50), Color(0xFF10153E), Color(0xFF063D50))),
-                            RoundedCornerShape(40.dp)
-                        )
-                        .border(2.dp, Color(0xFF00E6A0), RoundedCornerShape(40.dp))
-                        .padding(horizontal = 18.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(if (isRunning) "●  VPN 已连接" else "○  VPN 未连接",
-                        color = if (isRunning) Color(0xFF00F08A) else Color(0xFFB8C8E8),
-                        style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.width(16.dp))
-                    Box(Modifier.width(1.dp).height(24.dp).background(Color(0xFF53618C)))
-                    Spacer(Modifier.width(16.dp))
-                    Text(if (isRunning) formatConnectionDuration(connectionElapsedSeconds) else "00:00:00",
-                        color = Color(0xFFE1E6FF), style = MaterialTheme.typography.titleMedium)
-                }
-
-                Spacer(Modifier.height(10.dp))
-                MainBottomBar(
-                    displayText = displayText,
-                    isRunning = isRunning,
-                    isDarkTheme = true,
-                    onAction = onAction,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .background(Color(0xDD10113C), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                        .border(1.dp, Color(0x664D45FF), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                        .padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    BottomNavLabel("⌂", "首页", true)
-                    BottomNavLabel("▥", "流量统计", false)
-                    BottomNavLabel("☷", "服务器", false)
-                    BottomNavLabel("🚀", "加速设置", false)
-                }
+                BandwidthSideCard("↑", "上传带宽", "1000M", Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TrafficPanel("▦", "今日已用流量", formatTrafficBytes(todayBytes), Color(0xFF24BFFF), Modifier.weight(1f))
+                TrafficPanel("▤", "总共已用流量", formatTrafficBytes(totalBytes), Color(0xFFB34DFF), Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(12.dp))
+            LicenseTimeCard(licenseSnapshot)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().background(
+                Brush.horizontalGradient(if (isRunning) listOf(Color(0xFF003E49), Color(0xFF062D4B), Color(0xFF003E49))
+                    else listOf(Color(0xFF25204D), Color(0xFF171C46), Color(0xFF25204D))), RoundedCornerShape(40.dp))
+                .border(2.dp, if (isRunning) Color(0xFF00F5B3) else Color(0xFF7A59FF), RoundedCornerShape(40.dp))
+                .padding(horizontal = 12.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Text(if (isRunning) "●" else "○", color = if (isRunning) Color(0xFF00F5A0) else Color(0xFFB79AFF), fontSize = 20.sp)
+                Spacer(Modifier.width(7.dp))
+                Text(if (isRunning) "VPN 已连接" else "VPN 尚未连接", color = if (isRunning) Color(0xFF00F5A0) else Color.White, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.width(1.dp).height(24.dp).background(Color(0x887F8CFF)))
+                Spacer(Modifier.width(12.dp))
+                Text(if (isRunning) formatConnectionDuration(connectionElapsedSeconds) else "00:00:00",
+                    color = Color(0xFFE4E6FF), style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(14.dp))
+            MainBottomBar(displayText = displayText, isRunning = isRunning, isDarkTheme = true,
+                onAction = onAction, modifier = Modifier.fillMaxWidth(.72f)
+                    .background(Brush.verticalGradient(listOf(Color(0xFF9A24FF), Color(0xFF4A00D5)), RoundedCornerShape(40.dp))
+                    .border(2.dp, Color(0xFFCE83FF), RoundedCornerShape(40.dp)).padding(vertical = 8.dp))
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth().background(Color(0xDD11113C), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .border(1.dp, Color(0x665C4DFF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                BottomNavItem("◆", "首页", true)
+                BottomNavItem("▥", "流量统计", false)
+                BottomNavItem("▤", "服务器", false)
+                BottomNavItem("🚀", "加速设置", false)
             }
         }
     }
 }
 
 
-
 @Composable
-private fun SideBandwidthCard(icon: String, label: String, value: String, modifier: Modifier, accent: Color) {
-    Column(
-        modifier = modifier.height(142.dp)
-            .background(Brush.verticalGradient(listOf(Color(0xDD101B4B), Color(0xEE090D2A))), CutCornerShape(18.dp))
-            .border(1.5.dp, accent.copy(alpha = .85f), CutCornerShape(18.dp))
-            .padding(horizontal = 3.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(icon, color = accent, fontSize = 30.sp)
-        Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-        Text(value, color = Color(0xFFFFD84D), style = MaterialTheme.typography.titleMedium)
-        Text("(最高)", color = Color(0xFFDCE4FF), style = MaterialTheme.typography.labelSmall)
+private fun BandwidthSideCard(symbol: String, label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.height(146.dp).background(Color(0xAA10194B), CutCornerShape(16.dp))
+        .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xFF25BFFF), Color(0xFF874DFF))), CutCornerShape(16.dp))
+        .padding(horizontal = 3.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center) {
+        Text(symbol, color = Color(0xFF48CFFF), fontSize = 28.sp)
+        Text(label, color = Color.White, fontSize = 10.sp, maxLines = 1)
+        Text(value, color = Color(0xFFFFD84D), fontSize = 13.sp, maxLines = 1)
+        Text("(最高)", color = Color(0xFFE2E5FF), fontSize = 10.sp)
     }
 }
-
 @Composable
-private fun BottomNavLabel(icon: String, label: String, selected: Boolean) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(icon, color = if (selected) Color(0xFFB34CFF) else Color(0xFF9CA7E8), fontSize = 27.sp)
-        Text(label, color = if (selected) Color(0xFFD7A4FF) else Color(0xFFB8C0E2), style = MaterialTheme.typography.labelMedium)
-    }
-}
-
-@Composable
-private fun NightGlowHero(isRunning: Boolean, modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "nightglow-hero")
-    val spin by transition.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
-        label = "hero-spin"
-    )
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val cx = size.width / 2f
-            val cy = size.height / 2f
-            val radius = size.minDimension * .43f
-            drawCircle(
-                brush = Brush.radialGradient(listOf(Color(0xAA183CFF), Color(0x773A1B9A), Color.Transparent), Offset(cx, cy), radius * 1.45f),
-                radius = radius * 1.45f, center = Offset(cx, cy)
-            )
-            rotate(if (isRunning) spin else 0f, pivot = Offset(cx, cy)) {
-                drawCircle(Color(0xFF7C3CFF), radius * 1.08f, Offset(cx, cy), style = Stroke(5.dp.toPx()))
-                drawArc(Brush.sweepGradient(listOf(Color(0xFFEC62FF), Color(0xFF00CFFF), Color(0xFFEC62FF)), Offset(cx, cy)),
-                    205f, 210f, false, Offset(cx-radius*1.17f,cy-radius*1.17f),
-                    androidx.compose.ui.geometry.Size(radius*2.34f,radius*2.34f), style=Stroke(5.dp.toPx(), cap=StrokeCap.Round))
-            }
-            drawCircle(Brush.radialGradient(listOf(Color(0xFF173E93), Color(0xFF07143C), Color(0xFF050A22)), Offset(cx, cy), radius),
-                radius, Offset(cx, cy))
-            // Globe longitude and latitude lines.
-            repeat(5) { i ->
-                val rr = radius * (.35f + i * .13f)
-                drawCircle(Color(0xFF42BFFF).copy(alpha=.35f), rr, Offset(cx,cy), style=Stroke(1.dp.toPx()))
-            }
-            drawArc(Color(0xFF51D8FF).copy(alpha=.38f), 0f, 180f, false,
-                Offset(cx-radius*.75f,cy-radius*.95f), androidx.compose.ui.geometry.Size(radius*1.5f,radius*1.9f), style=Stroke(1.dp.toPx()))
-            drawArc(Color(0xFF51D8FF).copy(alpha=.32f), 180f, 180f, false,
-                Offset(cx-radius*.75f,cy-radius*.95f), androidx.compose.ui.geometry.Size(radius*1.5f,radius*1.9f), style=Stroke(1.dp.toPx()))
-            repeat(22) { i ->
-                val angle = Math.toRadians(i * 16.36)
-                val px = cx + cos(angle).toFloat() * radius * .76f
-                val py = cy + sin(angle).toFloat() * radius * .76f
-                drawCircle(Color(0xFF71D9FF).copy(alpha=.65f), 1.3.dp.toPx(), Offset(px,py))
-            }
+private fun TrafficPanel(icon: String, label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
+    Column(modifier.height(88.dp).background(Color(0xBB111744), CutCornerShape(14.dp))
+        .border(1.5.dp, Brush.linearGradient(listOf(accent, Color(0xFF654DFF))), CutCornerShape(14.dp))
+        .padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(icon, color = accent, fontSize = 21.sp); Spacer(Modifier.width(5.dp))
+            Text(label, color = Color(0xFFE5E8FF), fontSize = 10.sp, maxLines = 1)
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text("∞", color = Color(0xFFB95CFF), fontSize = 76.sp, style = MaterialTheme.typography.displayLarge)
-            Text("无限流量", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+        Text(value, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+}
+@Composable
+private fun BottomNavItem(icon: String, label: String, selected: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(icon, color = if (selected) Color(0xFFB65CFF) else Color(0xFF8990D0), fontSize = 24.sp)
+        Text(label, color = if (selected) Color(0xFFDCA7FF) else Color(0xFFD0D2F0), fontSize = 12.sp)
+    }
+}
+@Composable
+private fun InfinityGlobeGraphic(isRunning: Boolean, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "nightglow-globe")
+    val rotation by transition.animateFloat(0f, 360f,
+        infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart), label = "globe-rotation")
+    Canvas(modifier) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val radius = size.minDimension * .40f
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF163F93), Color(0xFF081A52), Color(0xFF03091F)), center, radius),
+            radius, center)
+        drawCircle(Brush.sweepGradient(listOf(Color(0xFFB74DFF), Color(0xFF247DFF), Color(0xFF00E8FF), Color(0xFFB74DFF)), center),
+            radius * 1.12f, center, style = Stroke(width = 5.dp.toPx()))
+        drawCircle(Color(0x6654D9FF), radius * .94f, center, style = Stroke(width = 1.5.dp.toPx()))
+        rotate(if (isRunning) rotation else 0f, center) {
+            repeat(6) { i ->
+                drawOval(Color(0x553C9FFF), Offset(center.x-radius*.8f, center.y-radius*(.22f+i*.035f)),
+                    androidx.compose.ui.geometry.Size(radius*1.6f, radius*(.4f+i*.07f)), style = Stroke(width=1.dp.toPx()))
+            }
+            repeat(36) { i ->
+                val a=Math.toRadians(i*10.0)
+                drawCircle(Color(0xFF62DFFF).copy(alpha=if(i%3==0).7f else .25f), 1.3.dp.toPx(),
+                    Offset(center.x+kotlin.math.cos(a).toFloat()*radius*.82f, center.y+kotlin.math.sin(a).toFloat()*radius*.82f))
+            }
         }
     }
 }
