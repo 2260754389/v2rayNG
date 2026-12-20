@@ -13,6 +13,7 @@ import java.net.HttpURLConnection.HTTP_OK
 import java.net.URL
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.UUID
 
 /**
  * Owns NightGlow's server-issued one-hour license state.
@@ -441,6 +442,66 @@ object NightGlowLicenseManager {
             ActivationResult(cached(context), ActivationError.GENERAL)
         }
     }
+
+    // NIGHTGLOW_TRAFFIC_REPORT_V1
+    private val trafficSyncLock = Any()
+
+    /**
+     * Persists real Xray counter deltas and uploads them idempotently.
+     * Pending bytes survive app process death and are cleared only after server acknowledgement.
+     */
+    fun reportTraffic(context: Context, uploadBytes: Long, downloadBytes: Long) =
+        synchronized(trafficSyncLock) {
+            val prefs = context.getSharedPreferences("nightglow_traffic_sync", Context.MODE_PRIVATE)
+            val state = readState()
+            val token = state.optString("token")
+            val deviceId = state.optString("device_id")
+            if (token.isBlank() || deviceId.isBlank()) return@synchronized
+
+            var eventId = prefs.getString("pending_event_id", null)
+            var pendingUp = prefs.getLong("pending_upload_bytes", 0L)
+            var pendingDown = prefs.getLong("pending_download_bytes", 0L)
+            if (eventId.isNullOrBlank()) {
+                eventId = UUID.randomUUID().toString()
+                pendingUp = 0L
+                pendingDown = 0L
+            }
+            pendingUp = (pendingUp + uploadBytes.coerceAtLeast(0L)).coerceAtLeast(0L)
+            pendingDown = (pendingDown + downloadBytes.coerceAtLeast(0L)).coerceAtLeast(0L)
+            val now = SystemClock.elapsedRealtime()
+            val lastAttempt = prefs.getLong("last_attempt_elapsed", 0L)
+            val editor = prefs.edit()
+                .putString("pending_event_id", eventId)
+                .putLong("pending_upload_bytes", pendingUp)
+                .putLong("pending_download_bytes", pendingDown)
+            if (uploadBytes > 0L || downloadBytes > 0L) editor.commit()
+            if (now - lastAttempt < 30_000L || (pendingUp == 0L && pendingDown == 0L)) return@synchronized
+            editor.putLong("last_attempt_elapsed", now).commit()
+
+            try {
+                val reply = post(
+                    "/api/traffic",
+                    JSONObject()
+                        .put("token", token)
+                        .put("device_id", deviceId)
+                        .put("event_id", eventId)
+                        .put("upload_bytes", pendingUp)
+                        .put("download_bytes", pendingDown)
+                ) ?: return@synchronized
+                if (reply.httpCode in 200..299 && reply.body.optBoolean("ok")) {
+                    // accepted=false means this event ID was already stored; it is still safe to clear.
+                    if (prefs.getString("pending_event_id", null) == eventId) {
+                        prefs.edit()
+                            .remove("pending_event_id")
+                            .remove("pending_upload_bytes")
+                            .remove("pending_download_bytes")
+                            .commit()
+                    }
+                }
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "NightGlow traffic upload failed; pending bytes retained", e)
+            }
+        }
 
     private fun post(path: String, payload: JSONObject): ServerReply? {
         val connection = (URL(API_BASE + path).openConnection() as HttpURLConnection).apply {
