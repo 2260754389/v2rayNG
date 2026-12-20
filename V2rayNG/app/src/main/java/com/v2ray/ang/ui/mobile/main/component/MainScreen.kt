@@ -367,7 +367,7 @@ fun MainScreen(
             Spacer(Modifier.height(14.dp))
             MainBottomBar(displayText = displayText, isRunning = isRunning, isDarkTheme = true,
                 onAction = onAction, modifier = Modifier.fillMaxWidth(.72f)
-                    .background(Brush.verticalGradient(listOf(Color(0xFF9A24FF), Color(0xFF4A00D5)), RoundedCornerShape(40.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF9A24FF), Color(0xFF4A00D5))), RoundedCornerShape(40.dp))
                     .border(2.dp, Color(0xFFCE83FF), RoundedCornerShape(40.dp)).padding(vertical = 8.dp))
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth().background(Color(0xDD11113C), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
