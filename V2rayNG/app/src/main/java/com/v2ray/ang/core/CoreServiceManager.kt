@@ -23,6 +23,7 @@ import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.license.NightGlowLicenseManager
 import com.v2ray.ang.handler.SpeedtestManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.service.DialerNativeService
@@ -305,7 +306,16 @@ object CoreServiceManager {
                             notificationTrafficBuffer[key] = (notificationTrafficBuffer[key] ?: 0L) + stat.value.coerceAtLeast(0L)
                         }
                     }
-                    val delta = stats.sumOf { it.value.coerceAtLeast(0L) }
+                    val uploadDelta = stats
+                        .filter { it.direction.equals("uplink", true) || it.direction.equals("upload", true) }
+                        .sumOf { it.value.coerceAtLeast(0L) }
+                    val downloadDelta = stats
+                        .filter { it.direction.equals("downlink", true) || it.direction.equals("download", true) }
+                        .sumOf { it.value.coerceAtLeast(0L) }
+                    val delta = uploadDelta + downloadDelta
+                    getService()?.let { service ->
+                        NightGlowLicenseManager.reportTraffic(service.applicationContext, uploadDelta, downloadDelta)
+                    }
                     val today = LocalDate.now().toString()
                     val storedDay = MmkvManager.decodeSettingsString("nightglow_traffic_day", "")
                     val currentToday = if (storedDay == today) {
