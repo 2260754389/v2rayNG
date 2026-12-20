@@ -70,6 +70,11 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.abs
 
+private val serverIpPattern = Regex("""(?<![\\w.])(?:\\d{1,3}\\.){3}\\d{1,3}(?![\\w.])""")
+
+private fun hideServerIp(value: String): String =
+    serverIpPattern.replace(value, "服务器地址已隐藏")
+
 internal data class ServerRowUiModel(
     val guid: String,
     val profile: ProfileItem,
@@ -108,9 +113,11 @@ internal fun buildServerRowUiModel(
     return ServerRowUiModel(
         guid = server.guid,
         profile = profile,
-        remarks = profile.remarks,
-        statistics = profile.description.nullIfBlank()
-            ?: AngConfigManager.generateDescription(profile),
+        remarks = hideServerIp(profile.remarks),
+        statistics = hideServerIp(
+            profile.description.nullIfBlank()
+                ?: AngConfigManager.generateDescription(profile)
+        ),
         typeDescription = serverProtocolDescription(profile),
         testDelayMillis = server.testDelayMillis,
         subscriptionBadge = subscriptionRemarks.firstOrNull()?.toString().orEmpty(),
