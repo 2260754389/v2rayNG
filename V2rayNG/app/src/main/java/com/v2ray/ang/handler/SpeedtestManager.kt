@@ -91,10 +91,6 @@ object SpeedtestManager {
             ipAddress = ip,
         )
     }
-}
-
- 
-
 
     data class NetworkSpeedTestResult(
         val latencyMs: Long,
