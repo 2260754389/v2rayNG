@@ -44,7 +44,8 @@ object NightGlowLicenseManager {
         val titleColor: String,
         val descriptionColor: String,
         val inputColor: String,
-        val buttonTextColor: String
+        val buttonTextColor: String,
+        val successMessage: String
     )
 
     private fun defaultPopupSettings(context: Context) = PopupSettings(
@@ -55,7 +56,8 @@ object NightGlowLicenseManager {
         titleColor = "#FFFFFF",
         descriptionColor = "#EAF3FF",
         inputColor = "#FFFFFF",
-        buttonTextColor = "#FFFFFF"
+        buttonTextColor = "#FFFFFF",
+        successMessage = "授权成功，欢迎使用夜光宝盒 VPN！"
     )
 
     /** Fetches public popup copy/style settings; cached values remain available offline. */
@@ -70,7 +72,9 @@ object NightGlowLicenseManager {
             titleColor = safeHex(json.optString("title_color"), fallback.titleColor),
             descriptionColor = safeHex(json.optString("description_color"), fallback.descriptionColor),
             inputColor = safeHex(json.optString("input_color"), fallback.inputColor),
-            buttonTextColor = safeHex(json.optString("button_text_color"), fallback.buttonTextColor)
+            buttonTextColor = safeHex(json.optString("button_text_color"), fallback.buttonTextColor),
+            successMessage = json.optString("success_message", fallback.successMessage)
+                .ifBlank { fallback.successMessage }
         )
         val cached = runCatching {
             prefs.getString("popup_json", null)?.let(::JSONObject)?.let(::fromJson)
@@ -99,6 +103,7 @@ object NightGlowLicenseManager {
                     .put("description_color", settings.descriptionColor)
                     .put("input_color", settings.inputColor)
                     .put("button_text_color", settings.buttonTextColor)
+                    .put("success_message", settings.successMessage)
                 prefs.edit().putString("popup_json", json.toString()).apply()
                 settings
             } else cached ?: fallback
