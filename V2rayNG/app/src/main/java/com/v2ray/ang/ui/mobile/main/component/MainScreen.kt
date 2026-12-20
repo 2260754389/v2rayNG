@@ -91,6 +91,8 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun MainScreen(
@@ -568,6 +570,21 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
         Canvas(modifier = Modifier.size(304.dp)) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = size.minDimension / 2f
+            // Fine radial index marks give the energy core a machined instrument bezel.
+            repeat(48) { index ->
+                val angle = Math.toRadians(index * 7.5 - 90.0)
+                val outer = radius * .965f
+                val inner = radius * if (index % 4 == 0) .875f else .925f
+                val start = Offset(center.x + cos(angle).toFloat() * inner, center.y + sin(angle).toFloat() * inner)
+                val end = Offset(center.x + cos(angle).toFloat() * outer, center.y + sin(angle).toFloat() * outer)
+                drawLine(
+                    color = Color(0xFF5DDFFF).copy(alpha = if (index % 4 == 0) .8f else .32f),
+                    start = start,
+                    end = end,
+                    strokeWidth = if (index % 4 == 0) 2.dp.toPx() else 1.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(Color(0x5541CFFF), Color(0x22202C75), Color.Transparent),
@@ -627,7 +644,7 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(238.dp)
+                .size(260.dp)
                 .background(
                     Brush.radialGradient(listOf(Color(0xFF193B4A), Color(0xFF102433), Color(0xFF07111B))),
                     CutCornerShape(34.dp)
