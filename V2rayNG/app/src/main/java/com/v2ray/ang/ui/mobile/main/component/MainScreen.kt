@@ -435,10 +435,11 @@ fun MainScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 androidx.compose.material3.Button(
                     onClick = { showNetworkSpeedTest = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp)
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp)
                 ) {
-                    Text("网络测速")
+                    Text("网络测速", style = MaterialTheme.typography.titleMedium)
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
@@ -489,7 +490,8 @@ private fun LicenseTimeCard(snapshot: NightGlowLicenseManager.Snapshot) {
                 Brush.linearGradient(listOf(Color(0xFF00DFFF), Color(0xFF5C62FF), Color(0xFFC34BFF))),
                 RoundedCornerShape(22.dp)
             )
-            .padding(horizontal = 12.dp, vertical = 15.dp),
+            .height(88.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(
@@ -552,8 +554,9 @@ private fun TrafficMetric(label: String, value: String, modifier: Modifier = Mod
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .background(Brush.linearGradient(listOf(Color(0xFF062B59), Color(0xFF17104A), Color(0xFF100D31))), RoundedCornerShape(18.dp))
-            .border(1.dp, Brush.linearGradient(listOf(Color(0xFF00D9FF), Color(0xFF8B35FF))), RoundedCornerShape(18.dp))
-            .padding(horizontal = 8.dp, vertical = 14.dp)
+            .height(88.dp)
+            .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFF00D9FF), Color(0xFF8B35FF))), RoundedCornerShape(18.dp))
+            .padding(horizontal = 8.dp, vertical = 10.dp)
     ) {
         Text(label, color = Color(0xFFB8C0E2), style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(7.dp))
