@@ -1,6 +1,7 @@
 package com.v2ray.ang.license
 
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import com.v2ray.ang.AppConfig
@@ -414,6 +415,8 @@ object NightGlowLicenseManager {
                 JSONObject()
                     .put("card", normalized)
                     .put("device_id", state.getString("device_id"))
+                    .put("device_model", Build.MANUFACTURER.orEmpty().trim() + " " + Build.MODEL.orEmpty().trim())
+                    .put("android_version", "Android " + Build.VERSION.RELEASE.orEmpty().trim())
             ) ?: return@synchronized ActivationResult(cached(context), ActivationError.NETWORK)
 
             if (reply.httpCode !in 200..299 || !reply.body.optBoolean("ok")) {
