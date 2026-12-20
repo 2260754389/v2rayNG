@@ -587,17 +587,20 @@ private fun formatLicenseRemaining(totalSeconds: Long): String {
 @Composable
 private fun TrafficMetric(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
-            .background(Brush.linearGradient(listOf(Color(0xFF153449), Color(0xFF101F31), Color(0xFF0A1420))), CutCornerShape(12.dp))
-            .height(88.dp)
-            .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFF35E4FF), Color(0xFF756BFF))), RoundedCornerShape(18.dp))
-            .padding(horizontal = 8.dp, vertical = 10.dp)
+            .background(
+                Brush.linearGradient(listOf(Color(0xDD11184A), Color(0xEE090D2B), Color(0xDD171044))),
+                RoundedCornerShape(18.dp)
+            )
+            .height(94.dp)
+            .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFF3E79FF), Color(0xFF9A43FF))), RoundedCornerShape(18.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(label, color = Color(0xFFB8C0E2), style = MaterialTheme.typography.bodySmall)
+        Text(label, color = Color(0xFFDCE5FF), style = MaterialTheme.typography.bodySmall, maxLines = 1)
         Spacer(Modifier.height(7.dp))
-        Text(value, color = Color(0xFF35DFFF), style = MaterialTheme.typography.titleMedium)
+        Text(value, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 1)
     }
 }
 
