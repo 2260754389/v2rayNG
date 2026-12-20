@@ -343,7 +343,7 @@ fun MainScreen(
                 BandwidthSideCard("↑", "上传带宽", "1000M", Modifier.weight(1f))
             }
             Spacer(Modifier.height(4.dp))
-            Column(Modifier.fillMaxWidth().offset(y = (-40).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth().offset(y = (-32).dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TrafficPanel("▦", "今日已用流量", formatTrafficBytes(todayBytes), Color(0xFF24BFFF), Modifier.weight(1f))
                     TrafficPanel("▤", "总共已用流量", formatTrafficBytes(totalBytes), Color(0xFFB34DFF), Modifier.weight(1f))
