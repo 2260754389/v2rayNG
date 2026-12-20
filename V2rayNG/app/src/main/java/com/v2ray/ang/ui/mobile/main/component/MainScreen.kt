@@ -198,6 +198,9 @@ fun MainScreen(
             val bottomBarHeight = with(LocalDensity.current) { bottomBarHeightPx.toDp() }
 
             Box(Modifier.fillMaxSize()) {
+                if (isRunning) {
+                    GoldenDragonOverlay(modifier = Modifier.fillMaxSize())
+                }
                 if (groups.isNotEmpty()) {
                     Column(
                         modifier = Modifier
