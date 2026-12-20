@@ -72,7 +72,8 @@ fun NightGlowLicenseGate() {
         context.getString(R.string.nightglow_license_desc),
         context.getString(R.string.nightglow_license_hint),
         context.getString(R.string.nightglow_license_activate),
-        "#FFFFFF", "#EAF3FF", "#FFFFFF", "#FFFFFF"
+        "#FFFFFF", "#EAF3FF", "#FFFFFF", "#FFFFFF",
+        "授权成功，欢迎使用夜光宝盒 VPN！"
     )
     val titleColor = popup.titleColor.toComposeColor()
     val descriptionColor = popup.descriptionColor.toComposeColor()
@@ -98,6 +99,7 @@ fun NightGlowLicenseGate() {
                         Text(stringResource(R.string.nightglow_license_expiry, formatExpiry(snapshot.expiresAt)))
                         Text(stringResource(R.string.nightglow_license_remaining, formatRemaining(snapshot.remainingSeconds)))
                     }
+                    if (message.isNotBlank()) Text(message, color = descriptionColor)
                 }
             }
         }
@@ -152,7 +154,11 @@ fun NightGlowLicenseGate() {
                                         NightGlowLicenseManager.activate(context, card)
                                     }
                                     snapshot = result.snapshot
-                                    message = result.error?.let { context.getString(it.toResource()) }.orEmpty()
+                                    message = if (result.error == null && result.snapshot.valid) {
+                                        popup.successMessage
+                                    } else {
+                                        result.error?.let { context.getString(it.toResource()) }.orEmpty()
+                                    }
                                     if (snapshot.valid) card = ""
                                     busy = false
                                 }
