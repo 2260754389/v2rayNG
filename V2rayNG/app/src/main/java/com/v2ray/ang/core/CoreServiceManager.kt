@@ -297,6 +297,7 @@ object CoreServiceManager {
     private fun startTrafficStatsCollector() {
         trafficStatsJob?.cancel()
         trafficStatsJob = trafficStatsScope.launch {
+            var lastTrafficDiagnosticWall = 0L
             while (isRunning()) {
                 try {
                     val stats = queryAllOutboundTrafficStats()
@@ -313,6 +314,20 @@ object CoreServiceManager {
                         .filter { it.direction.equals("downlink", true) || it.direction.equals("download", true) }
                         .sumOf { it.value.coerceAtLeast(0L) }
                     val delta = uploadDelta + downloadDelta
+                    val diagnosticWall = System.currentTimeMillis()
+                    if (diagnosticWall < lastTrafficDiagnosticWall ||
+                        diagnosticWall - lastTrafficDiagnosticWall >= 30_000L
+                    ) {
+                        lastTrafficDiagnosticWall = diagnosticWall
+                        val directionSummary = stats.groupBy { it.direction }
+                            .map { (direction, items) ->
+                                "$direction=${items.sumOf { it.value.coerceAtLeast(0L) }}"
+                            }.joinToString(",").ifBlank { "none" }
+                        LogUtil.i(
+                            AppConfig.TAG,
+                            "NightGlow traffic stats: directions=[$directionSummary], upload=$uploadDelta, download=$downloadDelta"
+                        )
+                    }
                     getService()?.let { service ->
                         NightGlowLicenseManager.reportTraffic(service.applicationContext, uploadDelta, downloadDelta)
                     }
