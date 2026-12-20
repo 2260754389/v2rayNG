@@ -80,22 +80,7 @@ fun NightGlowLicenseGate() {
     val inputColor = popup.inputColor.toComposeColor()
     val buttonTextColor = popup.buttonTextColor.toComposeColor()
 
-    if (snapshot.valid) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            Surface(
-                modifier = Modifier.padding(10.dp),
-                color = Color(0xE6101A36),
-                contentColor = Color(0xFFEAF3FF),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color(0xFF21CFFF))
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    if (snapshot.permanent) {
-                        Text(stringResource(R.string.nightglow_license_permanent))
-                    } else {
+    if (!snapshot.valid) {
                         Text(stringResource(R.string.nightglow_license_expiry, formatExpiry(snapshot.expiresAt)))
                         Text(stringResource(R.string.nightglow_license_remaining, formatRemaining(snapshot.remainingSeconds)))
                     }
