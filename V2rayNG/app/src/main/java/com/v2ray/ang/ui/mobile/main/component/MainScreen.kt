@@ -383,7 +383,7 @@ fun MainScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        MechaHeadGraphic(
+                        BaguaGraphic(
                             isRunning = isRunning,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -664,82 +664,114 @@ private fun FlowRing(isRunning: Boolean, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MechaHeadGraphic(isRunning: Boolean, modifier: Modifier = Modifier) {
+private fun BaguaGraphic(isRunning: Boolean, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "nightglow-bagua")
+    val swingRotation by transition.animateFloat(
+        initialValue = -360f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1800, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "bagua-swing"
+    )
+    val displayedRotation = if (isRunning) swingRotation else 0f
+
     Canvas(modifier = modifier.padding(8.dp)) {
-        val sx = size.width / 260f
-        val sy = size.height / 260f
-        fun p(x: Float, y: Float) = Offset(x * sx, y * sy)
-        val shell = androidx.compose.ui.graphics.Path().apply {
-            moveTo(p(130f, 18f).x, p(130f, 18f).y)
-            lineTo(p(166f, 34f).x, p(166f, 34f).y)
-            lineTo(p(204f, 42f).x, p(204f, 42f).y)
-            lineTo(p(232f, 78f).x, p(232f, 78f).y)
-            lineTo(p(220f, 142f).x, p(220f, 142f).y)
-            lineTo(p(198f, 188f).x, p(198f, 188f).y)
-            lineTo(p(166f, 222f).x, p(166f, 222f).y)
-            lineTo(p(130f, 244f).x, p(130f, 244f).y)
-            lineTo(p(94f, 222f).x, p(94f, 222f).y)
-            lineTo(p(62f, 188f).x, p(62f, 188f).y)
-            lineTo(p(40f, 142f).x, p(40f, 142f).y)
-            lineTo(p(28f, 78f).x, p(28f, 78f).y)
-            lineTo(p(56f, 42f).x, p(56f, 42f).y)
-            lineTo(p(94f, 34f).x, p(94f, 34f).y)
-            close()
+        rotate(displayedRotation) {
+            val side = size.minDimension
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val center = Offset(cx, cy)
+            fun point(radius: Float, degrees: Double): Offset {
+                val radians = Math.toRadians(degrees)
+                return Offset(
+                    cx + kotlin.math.cos(radians).toFloat() * radius,
+                    cy + kotlin.math.sin(radians).toFloat() * radius
+                )
+            }
+
+            // Traditional monochrome octagonal Bagua plate.
+            val outerRadius = side * .47f
+            val octagon = androidx.compose.ui.graphics.Path().apply {
+                for (i in 0 until 8) {
+                    val p = point(outerRadius, -112.5 + i * 45.0)
+                    if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+                }
+                close()
+            }
+            drawPath(octagon, color = Color.White)
+            drawPath(octagon, color = Color.Black, style = Stroke(width = side * .009f))
+
+            val innerRadius = side * .405f
+            val innerOctagon = androidx.compose.ui.graphics.Path().apply {
+                for (i in 0 until 8) {
+                    val p = point(innerRadius, -112.5 + i * 45.0)
+                    if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+                }
+                close()
+            }
+            drawPath(innerOctagon, color = Color.Black, style = Stroke(width = side * .008f))
+
+            // Eight trigrams, arranged evenly around the Yin-Yang center.
+            val barWidth = side * .155f
+            val barHeight = side * .024f
+            val barGap = side * .018f
+            val trigramRadius = side * .315f
+            val brokenPatterns = listOf(
+                listOf(false, false, false),
+                listOf(true, false, true),
+                listOf(false, true, false),
+                listOf(true, true, true),
+                listOf(false, false, true),
+                listOf(true, false, false),
+                listOf(false, true, true),
+                listOf(true, true, false)
+            )
+            brokenPatterns.forEachIndexed { index, broken ->
+                rotate(index * 45f, pivot = center) {
+                    val top = cy - trigramRadius
+                    repeat(3) { lineIndex ->
+                        val y = top + lineIndex * (barHeight + barGap)
+                        if (broken[lineIndex]) {
+                            val halfGap = barWidth * .10f
+                            val segmentWidth = (barWidth - halfGap) / 2f
+                            drawRect(
+                                color = Color.Black,
+                                topLeft = Offset(cx - barWidth / 2f, y),
+                                size = androidx.compose.ui.geometry.Size(segmentWidth, barHeight)
+                            )
+                            drawRect(
+                                color = Color.Black,
+                                topLeft = Offset(cx + halfGap / 2f, y),
+                                size = androidx.compose.ui.geometry.Size(segmentWidth, barHeight)
+                            )
+                        } else {
+                            drawRect(
+                                color = Color.Black,
+                                topLeft = Offset(cx - barWidth / 2f, y),
+                                size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Yin-Yang symbol in the middle.
+            val yinRadius = side * .225f
+            drawCircle(color = Color.Black, radius = yinRadius, center = center)
+            val whiteSShape = androidx.compose.ui.graphics.Path().apply {
+                moveTo(cx, cy - yinRadius)
+                cubicTo(cx + yinRadius, cy - yinRadius, cx + yinRadius, cy, cx, cy)
+                cubicTo(cx - yinRadius, cy, cx - yinRadius, cy + yinRadius, cx, cy + yinRadius)
+                cubicTo(cx + yinRadius, cy + yinRadius, cx + yinRadius, cy, cx, cy)
+                close()
+            }
+            drawPath(whiteSShape, color = Color.White)
+            drawCircle(color = Color.Black, radius = yinRadius * .105f, center = Offset(cx + yinRadius * .48f, cy - yinRadius * .5f))
+            drawCircle(color = Color.White, radius = yinRadius * .105f, center = Offset(cx - yinRadius * .48f, cy + yinRadius * .5f))
+            drawCircle(color = Color.Black, radius = yinRadius, center = center, style = Stroke(width = side * .008f))
         }
-        val edge = if (isRunning) Color(0xFF43F4D2) else Color(0xFF35DFFF)
-        drawPath(shell, brush = Brush.linearGradient(listOf(Color(0xCC263F55), Color(0xEE101D2B), Color(0xCC263F55))))
-        drawPath(shell, color = edge.copy(alpha = .95f), style = Stroke(width = 2.4.dp.toPx()))
-        val brow = androidx.compose.ui.graphics.Path().apply {
-            moveTo(p(66f, 92f).x, p(66f, 92f).y)
-            lineTo(p(103f, 72f).x, p(103f, 72f).y)
-            lineTo(p(130f, 84f).x, p(130f, 84f).y)
-            lineTo(p(157f, 72f).x, p(157f, 72f).y)
-            lineTo(p(194f, 92f).x, p(194f, 92f).y)
-            lineTo(p(178f, 116f).x, p(178f, 116f).y)
-            lineTo(p(146f, 106f).x, p(146f, 106f).y)
-            lineTo(p(130f, 116f).x, p(130f, 116f).y)
-            lineTo(p(114f, 106f).x, p(114f, 106f).y)
-            lineTo(p(82f, 116f).x, p(82f, 116f).y)
-            close()
-        }
-        drawPath(brow, color = Color(0xFF07121D))
-        val leftEye = androidx.compose.ui.graphics.Path().apply {
-            moveTo(p(72f, 99f).x, p(72f, 99f).y)
-            lineTo(p(108f, 87f).x, p(108f, 87f).y)
-            lineTo(p(119f, 101f).x, p(119f, 101f).y)
-            lineTo(p(91f, 108f).x, p(91f, 108f).y)
-            close()
-        }
-        val rightEye = androidx.compose.ui.graphics.Path().apply {
-            moveTo(p(188f, 99f).x, p(188f, 99f).y)
-            lineTo(p(152f, 87f).x, p(152f, 87f).y)
-            lineTo(p(141f, 101f).x, p(141f, 101f).y)
-            lineTo(p(169f, 108f).x, p(169f, 108f).y)
-            close()
-        }
-        val eyeGlow = if (isRunning) Color(0xFF62FFD7) else Color(0xFF35DFFF)
-        drawPath(leftEye, color = eyeGlow, style = Stroke(width = 4.dp.toPx()))
-        drawPath(rightEye, color = eyeGlow, style = Stroke(width = 4.dp.toPx()))
-        drawLine(edge, p(130f, 34f), p(130f, 70f), 3.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(edge.copy(alpha = .75f), p(130f, 120f), p(130f, 178f), 2.dp.toPx(), cap = StrokeCap.Round)
-        val jaw = androidx.compose.ui.graphics.Path().apply {
-            moveTo(p(78f, 132f).x, p(78f, 132f).y)
-            lineTo(p(105f, 144f).x, p(105f, 144f).y)
-            lineTo(p(115f, 178f).x, p(115f, 178f).y)
-            lineTo(p(130f, 192f).x, p(130f, 192f).y)
-            lineTo(p(145f, 178f).x, p(145f, 178f).y)
-            lineTo(p(155f, 144f).x, p(155f, 144f).y)
-            lineTo(p(182f, 132f).x, p(182f, 132f).y)
-            lineTo(p(168f, 194f).x, p(168f, 194f).y)
-            lineTo(p(130f, 226f).x, p(130f, 226f).y)
-            lineTo(p(92f, 194f).x, p(92f, 194f).y)
-            close()
-        }
-        drawPath(jaw, color = Color(0xAA0A1723))
-        drawPath(jaw, color = edge.copy(alpha = .8f), style = Stroke(width = 1.7.dp.toPx()))
-        drawLine(Color(0xFF9B70FF), p(53f, 145f), p(78f, 166f), 3.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(Color(0xFF9B70FF), p(207f, 145f), p(182f, 166f), 3.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(edge.copy(alpha = .85f), p(108f, 211f), p(152f, 211f), 2.dp.toPx(), cap = StrokeCap.Round)
     }
 }
 
