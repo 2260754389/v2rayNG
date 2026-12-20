@@ -31,6 +31,7 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
+import com.v2ray.ang.license.NightGlowLicenseManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
@@ -68,6 +69,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import java.util.regex.PatternSyntaxException
+import java.security.MessageDigest
+import org.json.JSONArray
 
 internal fun locateProfileGroupId(subscriptionId: String, groups: List<GroupMapItem>): String? {
     // A blank ID in an imported profile means Default; a blank UI group ID means All.
@@ -223,6 +226,7 @@ class MainViewModel(
         collectServiceEvents()
         installNightGlowDefaultProfile()
         setupGroupTab()
+        syncNightGlowRemoteLines()
     }
 
     /**
@@ -249,6 +253,48 @@ class MainViewModel(
                 .firstOrNull()
                 ?.let(MmkvManager::setSelectServer)
             MmkvManager.encodeSettings(NIGHTGLOW_DEFAULT_IMPORTED_KEY, true)
+        }
+    }
+
+    /**
+     * Pulls centrally managed VPS profiles after license validation. New URIs are imported
+     * into the default server group once per URI, so subsequent launches do not duplicate them.
+     */
+    private fun syncNightGlowRemoteLines() {
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                val remoteLines = NightGlowLicenseManager.fetchVpsLineUris(app) ?: return@launch
+                val key = "nightglow_remote_vps_line_hashes"
+                val saved = runCatching {
+                    JSONArray(MmkvManager.decodeSettingsString(key) ?: "[]")
+                }.getOrElse { JSONArray() }
+                val known = buildSet {
+                    for (index in 0 until saved.length()) add(saved.optString(index))
+                }
+                var importedAny = false
+                remoteLines.forEach { uri ->
+                    val hash = MessageDigest.getInstance("SHA-256")
+                        .digest(uri.toByteArray(Charsets.UTF_8))
+                        .joinToString("") { "%02x".format(it) }
+                    if (hash !in known) {
+                        val (count, _) = AngConfigManager.importBatchConfig(
+                            uri,
+                            AppConfig.DEFAULT_SUBSCRIPTION_ID,
+                            true
+                        )
+                        if (count > 0) {
+                            saved.put(hash)
+                            importedAny = true
+                        }
+                    }
+                }
+                if (importedAny) {
+                    MmkvManager.encodeSettings(key, saved.toString())
+                    setupGroupTab(forceRefresh = true)
+                }
+            } catch (error: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to sync NightGlow VPS lines", error)
+            }
         }
     }
 
