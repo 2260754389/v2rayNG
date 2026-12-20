@@ -295,7 +295,9 @@ fun MainScreen(
         floatingActionButton = {},
         containerColor = Color.Transparent
     ) { innerPadding ->
-        Column(
+        Box(Modifier.fillMaxSize()) {
+            if (isRunning) GoldenDragonOverlay(Modifier.fillMaxSize())
+            Column(
             modifier = Modifier.fillMaxSize()
                 .background(Brush.verticalGradient(listOf(Color(0xFF03051B), Color(0xFF080A2C), Color(0xFF030719))))
                 .padding(innerPadding).verticalScroll(rememberScrollState())
@@ -380,6 +382,7 @@ fun MainScreen(
                 BottomNavItem("▥", "流量统计", false)
                 BottomNavItem("▤", "服务器", false)
                 BottomNavItem("🚀", "加速设置", false)
+            }
             }
         }
     }
