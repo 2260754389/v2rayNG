@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - master
+      - feature/golden-dragon-overlay
 
 permissions:
   contents: read
@@ -67,9 +68,6 @@ jobs:
     - name: Fetch AndroidLibXrayLite tag
       run: |
         pushd AndroidLibXrayLite
-        # The aar is downloaded from the release for this tag, so the submodule
-        # has to sit exactly on it. `--abbrev=0` fell back to the nearest older
-        # tag, shipping a core that did not match the submodule source.
         if ! CURRENT_TAG=$(git describe --tags --exact-match 2>/dev/null); then
           echo "::error::AndroidLibXrayLite is at $(git rev-parse --short HEAD), which is not a tagged release, so there is no aar that matches it. Tag and release it first."
           exit 1
@@ -140,7 +138,7 @@ jobs:
     runs-on: ubuntu-26.04
     if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
     permissions:
-      contents: write # upload-release-action uploads the APKs, their signatures and the public key to the release
+      contents: write
 
     steps:
       - name: Download APK artifacts
