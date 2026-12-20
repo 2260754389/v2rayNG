@@ -28,7 +28,7 @@ import kotlin.math.min
 
 object NotificationManager {
     // Use a fresh notification identity so Android does not keep rendering a cached legacy small icon.
-    private const val NOTIFICATION_ID = 2
+    private const val NOTIFICATION_ID = 20261220
     private const val NOTIFICATION_PENDING_INTENT_CONTENT = 0
     private const val NOTIFICATION_PENDING_INTENT_STOP_V2RAY = 1
     private const val NOTIFICATION_PENDING_INTENT_RESTART_V2RAY = 2
@@ -93,7 +93,7 @@ object NotificationManager {
             }
 
         mBuilder = NotificationCompat.Builder(service, channelId)
-            .setSmallIcon(R.drawable.ic_stat_nightglow)
+            .setSmallIcon(R.drawable.ic_notification_nightglow)
             .setContentTitle("夜光宝盒VPN")
             .setContentText("已连接")
             .setPriority(NotificationCompat.PRIORITY_LOW)
