@@ -20,6 +20,7 @@ jobs:
   test:
     name: Run Unit Tests & Build Check
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: ./V2rayNG
