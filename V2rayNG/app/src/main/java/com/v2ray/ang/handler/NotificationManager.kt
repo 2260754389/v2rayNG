@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import androidx.core.graphics.drawable.toBitmap
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
@@ -94,6 +95,7 @@ object NotificationManager {
 
         mBuilder = NotificationCompat.Builder(service, channelId)
             .setSmallIcon(R.drawable.ic_notification_nightglow)
+            .setLargeIcon(service.getDrawable(R.drawable.ic_notification_brand)?.toBitmap())
             .setContentTitle("夜光宝盒VPN")
             .setContentText("已连接")
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -182,7 +184,7 @@ object NotificationManager {
     private fun updateNotification(contentText: String?, proxyTraffic: Long, directTraffic: Long) {
         if (mBuilder != null) {
             if (proxyTraffic < NOTIFICATION_ICON_THRESHOLD && directTraffic < NOTIFICATION_ICON_THRESHOLD) {
-                mBuilder?.setSmallIcon(R.drawable.ic_stat_nightglow)
+                mBuilder?.setSmallIcon(R.drawable.ic_notification_nightglow)
             } else if (proxyTraffic > directTraffic) {
                 mBuilder?.setSmallIcon(R.drawable.ic_stat_nightglow)
             } else {
