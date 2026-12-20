@@ -98,7 +98,7 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!hasValidatedInternetConnection()) {
+        if (!hasValidatedInternetConnection() || NightGlowSecurity.isCompromisedRuntime()) {
             finish()
             return
         }
