@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.runtime.mutableLongStateOf
 import com.v2ray.ang.license.NightGlowLicenseManager
 import com.v2ray.ang.AppConfig
