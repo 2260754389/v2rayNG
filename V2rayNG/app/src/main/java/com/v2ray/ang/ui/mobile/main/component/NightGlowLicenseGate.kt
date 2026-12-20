@@ -180,6 +180,9 @@ fun NightGlowLicenseGate() {
     }
 }
 
+    NightGlowAnnouncementPopup()
+}
+
 private fun ActivationError.toResource(): Int = when (this) {
     ActivationError.INVALID_CARD -> R.string.nightglow_license_invalid
     ActivationError.ALREADY_USED -> R.string.nightglow_license_used
