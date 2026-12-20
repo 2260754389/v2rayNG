@@ -343,33 +343,35 @@ fun MainScreen(
                 BandwidthSideCard("↑", "上传带宽", "1000M", Modifier.weight(1f))
             }
             Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth().offset(y = (-12).dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TrafficPanel("▦", "今日已用流量", formatTrafficBytes(todayBytes), Color(0xFF24BFFF), Modifier.weight(1f))
-                TrafficPanel("▤", "总共已用流量", formatTrafficBytes(totalBytes), Color(0xFFB34DFF), Modifier.weight(1f))
+            Column(Modifier.fillMaxWidth().offset(y = (-40).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TrafficPanel("▦", "今日已用流量", formatTrafficBytes(todayBytes), Color(0xFF24BFFF), Modifier.weight(1f))
+                    TrafficPanel("▤", "总共已用流量", formatTrafficBytes(totalBytes), Color(0xFFB34DFF), Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(9.dp))
+                LicenseTimeCard(licenseSnapshot)
+                Spacer(Modifier.height(9.dp))
+                Row(Modifier.fillMaxWidth().background(
+                    Brush.horizontalGradient(if (isRunning) listOf(Color(0xFF003E49), Color(0xFF062D4B), Color(0xFF003E49))
+                        else listOf(Color(0xFF25204D), Color(0xFF171C46), Color(0xFF25204D))), RoundedCornerShape(40.dp))
+                    .border(2.dp, if (isRunning) Color(0xFF00F5B3) else Color(0xFF7A59FF), RoundedCornerShape(40.dp))
+                    .padding(horizontal = 12.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    Text(if (isRunning) "●" else "○", color = if (isRunning) Color(0xFF00F5A0) else Color(0xFFB79AFF), fontSize = 20.sp)
+                    Spacer(Modifier.width(7.dp))
+                    Text(if (isRunning) "VPN 已连接" else "VPN 尚未连接", color = if (isRunning) Color(0xFF00F5A0) else Color.White, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.width(12.dp))
+                    Box(Modifier.width(1.dp).height(24.dp).background(Color(0x887F8CFF)))
+                    Spacer(Modifier.width(12.dp))
+                    Text(if (isRunning) formatConnectionDuration(connectionElapsedSeconds) else "00:00:00",
+                        color = Color(0xFFE4E6FF), style = MaterialTheme.typography.titleMedium)
+                }
+                Spacer(Modifier.height(11.dp))
+                MainBottomBar(displayText = displayText, isRunning = isRunning, isDarkTheme = true,
+                    onAction = onAction, modifier = Modifier.fillMaxWidth(.72f)
+                        .background(Brush.verticalGradient(listOf(Color(0xFF9A24FF), Color(0xFF4A00D5))), RoundedCornerShape(40.dp))
+                        .border(2.dp, Color(0xFFCE83FF), RoundedCornerShape(40.dp)).padding(vertical = 8.dp))
             }
-            Spacer(Modifier.height(9.dp))
-            Box(Modifier.offset(y = (-12).dp)) { LicenseTimeCard(licenseSnapshot) }
-            Spacer(Modifier.height(9.dp))
-            Row(Modifier.fillMaxWidth().offset(y = (-12).dp).background(
-                Brush.horizontalGradient(if (isRunning) listOf(Color(0xFF003E49), Color(0xFF062D4B), Color(0xFF003E49))
-                    else listOf(Color(0xFF25204D), Color(0xFF171C46), Color(0xFF25204D))), RoundedCornerShape(40.dp))
-                .border(2.dp, if (isRunning) Color(0xFF00F5B3) else Color(0xFF7A59FF), RoundedCornerShape(40.dp))
-                .padding(horizontal = 12.dp, vertical = 13.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Text(if (isRunning) "●" else "○", color = if (isRunning) Color(0xFF00F5A0) else Color(0xFFB79AFF), fontSize = 20.sp)
-                Spacer(Modifier.width(7.dp))
-                Text(if (isRunning) "VPN 已连接" else "VPN 尚未连接", color = if (isRunning) Color(0xFF00F5A0) else Color.White, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.width(12.dp))
-                Box(Modifier.width(1.dp).height(24.dp).background(Color(0x887F8CFF)))
-                Spacer(Modifier.width(12.dp))
-                Text(if (isRunning) formatConnectionDuration(connectionElapsedSeconds) else "00:00:00",
-                    color = Color(0xFFE4E6FF), style = MaterialTheme.typography.titleMedium)
-            }
-            Spacer(Modifier.height(11.dp))
-            MainBottomBar(displayText = displayText, isRunning = isRunning, isDarkTheme = true,
-                onAction = onAction, modifier = Modifier.fillMaxWidth(.72f).offset(y = (-12).dp)
-                    .background(Brush.verticalGradient(listOf(Color(0xFF9A24FF), Color(0xFF4A00D5))), RoundedCornerShape(40.dp))
-                    .border(2.dp, Color(0xFFCE83FF), RoundedCornerShape(40.dp)).padding(vertical = 8.dp))
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth().background(Color(0xDD11113C), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 .border(1.dp, Color(0x665C4DFF), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
