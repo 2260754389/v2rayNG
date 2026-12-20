@@ -385,14 +385,21 @@ fun MainScreen(
 
 @Composable
 private fun BandwidthSideCard(symbol: String, label: String, value: String, modifier: Modifier = Modifier) {
+    var simulatedBandwidth by remember { mutableIntStateOf(100) }
+    LaunchedEffect(label) {
+        while (true) {
+            simulatedBandwidth = (100..1000).random()
+            delay(850)
+        }
+    }
     Column(modifier.height(146.dp).background(Color(0xAA10194B), CutCornerShape(16.dp))
         .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xFF25BFFF), Color(0xFF874DFF))), CutCornerShape(16.dp))
         .padding(horizontal = 3.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
         Text(symbol, color = Color(0xFF48CFFF), fontSize = 28.sp)
         Text(label, color = Color.White, fontSize = 10.sp, maxLines = 1)
-        Text(value, color = Color(0xFFFFD84D), fontSize = 13.sp, maxLines = 1)
-        Text("(最高)", color = Color(0xFFE2E5FF), fontSize = 10.sp)
+        Text("${simulatedBandwidth}M", color = Color(0xFFFFD84D), fontSize = 13.sp, maxLines = 1)
+        Text("(模拟数值)", color = Color(0xFFE2E5FF), fontSize = 9.sp, maxLines = 1)
     }
 }
 @Composable
