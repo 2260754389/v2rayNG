@@ -11,143 +11,186 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import android.graphics.Canvas as AndroidCanvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Color as AndroidColor
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 /**
- * Elegant eastern golden dragon: flowing coiled body, plated belly, swept mane,
- * antler-like horns and fine whiskers. Decorative only; it never handles input.
+ * Transparent Compose port of the supplied HTML5 Canvas coiling-dragon animation.
+ * It intentionally draws no page background, so the NightGlow UI remains visible
+ * and touch input continues to reach the controls underneath.
  */
 @Composable
 fun GoldenDragonOverlay(modifier: Modifier = Modifier) {
-    val motion = rememberInfiniteTransition(label = "eastern-dragon")
-    val phase by motion.animateFloat(
-        0f, (2f * PI).toFloat(),
-        infiniteRepeatable(tween(14500, easing = LinearEasing), RepeatMode.Restart),
-        label = "flight"
-    )
-    val shimmer by motion.animateFloat(
-        0.55f, 1f,
-        infiniteRepeatable(tween(950), RepeatMode.Reverse),
-        label = "gold-shimmer"
+    val transition = rememberInfiniteTransition(label = "canvas-giant-dragon")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 36000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "dragon-flight"
     )
 
     Canvas(modifier = modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val u = minOf(w, h)
-        val gold = Color(0xFFFFC247)
-        val pale = Color(0xFFFFF0B8)
-        val deep = Color(0xFF9B570F)
-        val p = phase.toDouble()
+        val bai = min(w, h) / 200f
+        if (bai <= 0f) return@Canvas
+        val tim = progress * 4500f
+        var t = sin(tim / 43f) * 3f - 0.5f
+        t = t.coerceIn(0f, 1f)
+        val hue = (221f + t * 140f) % 360f
 
-        // The dragon glides in broad S-curves; its tail follows the head.
-        fun spine(t: Float): Offset {
-            val a = p - t * 5.25
-            val x = w * (0.53f + 0.34f * sin(p * 0.78).toFloat() - 0.58f * t)
-            val y = h * (0.46f + 0.27f * sin(p * 1.23 + 0.55).toFloat()
-                + 0.20f * sin(a * 1.12).toFloat() * t + 0.08f * sin(a * 2.0).toFloat())
-            return Offset(x.coerceIn(-u * .15f, w + u * .15f), y.coerceIn(-u * .12f, h + u * .12f))
-        }
-
-        val body = Path()
-        for (i in 0..100) {
-            val q = spine(i / 100f)
-            if (i == 0) body.moveTo(q.x, q.y) else body.lineTo(q.x, q.y)
-        }
-
-        // Deep outline, molten-gold body and a fine luminous highlight.
-        drawPath(body, Color(0x66552B08), style = Stroke(u * .078f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawPath(body, Brush.linearGradient(listOf(pale, gold, Color(0xFFE99A24), deep, gold, pale)),
-            style = Stroke(u * .050f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawPath(body, pale.copy(alpha = .72f * shimmer),
-            style = Stroke(u * .008f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-
-        // Belly plates and small scale glints, aligned to the curve.
-        for (i in 5..91 step 3) {
-            val t = i / 100f
-            val c = spine(t)
-            val before = spine((t - .009f).coerceAtLeast(0f))
-            val after = spine((t + .009f).coerceAtMost(1f))
-            val dx = after.x - before.x
-            val dy = after.y - before.y
-            val len = sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
-            val nx = -dy / len
-            val ny = dx / len
-            drawLine(pale.copy(alpha = .72f), Offset(c.x - nx * u * .014f, c.y - ny * u * .014f),
-                Offset(c.x + nx * u * .014f, c.y + ny * u * .014f), u * .0032f, StrokeCap.Round)
-            drawCircle(Color(0xFFFFF6D8).copy(alpha = .55f * shimmer), u * .0023f,
-                Offset(c.x + nx * u * .020f, c.y + ny * u * .020f))
-        }
-
-        // Mane ribbons stream from the neck, giving the silhouette a more regal profile.
-        val head = spine(0f)
-        val neck = spine(.045f)
-        val angle = kotlin.math.atan2((head.y - neck.y).toDouble(), (head.x - neck.x).toDouble()).toFloat() * 57.29578f
-        rotate(angle, head) {
-            drawCircle(Color(0x553A1C08), u * .060f, Offset(head.x + u * .005f, head.y + u * .006f))
-            drawCircle(Brush.radialGradient(listOf(pale, gold, deep), head, u * .058f), u * .050f, head)
-            drawOval(gold, Offset(head.x + u * .018f, head.y - u * .020f), Size(u * .075f, u * .040f))
-            drawOval(deep, Offset(head.x + u * .055f, head.y - u * .006f), Size(u * .045f, u * .018f))
-            drawCircle(Color(0xFFB92312), u * .0065f, Offset(head.x + u * .040f, head.y - u * .014f))
-            drawCircle(Color.White, u * .0025f, Offset(head.x + u * .042f, head.y - u * .016f))
-
-            // Twin swept antlers.
-            for (side in listOf(-1f, 1f)) {
-                val root = Offset(head.x - u * .010f, head.y + side * u * .022f)
-                val tip = Offset(head.x - u * .040f, head.y + side * u * .092f)
-                drawLine(deep, root, tip, u * .012f, StrokeCap.Round)
-                drawLine(pale, root, tip, u * .005f, StrokeCap.Round)
-                drawLine(gold, Offset(tip.x, tip.y - side * u * .025f),
-                    Offset(tip.x - u * .035f, tip.y - side * u * .055f), u * .008f, StrokeCap.Round)
-                // Long, fine whiskers.
-                drawLine(pale, Offset(head.x + u * .055f, head.y + side * u * .008f),
-                    Offset(head.x + u * .145f, head.y + side * u * .045f), u * .0035f, StrokeCap.Round)
+        drawIntoCanvas { composeCanvas ->
+            val canvas = composeCanvas.nativeCanvas
+            val checkpoint = canvas.save()
+            // Clear only this overlay; never paint the source demo's opaque black page.
+            canvas.drawColor(AndroidColor.TRANSPARENT, PorterDuff.Mode.CLEAR)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
             }
-            // Flowing mane spikes along the back of the head.
-            for (i in 0..7) {
-                val f = i / 7f
-                drawLine(gold, Offset(head.x - u * (.018f + f * .045f), head.y - u * .018f),
-                    Offset(head.x - u * (.050f + f * .060f), head.y - u * (.060f + f * .025f)),
-                    u * .008f, StrokeCap.Round)
-            }
-        }
 
-        // Four pairs of small articulated legs with curved-looking golden claws.
-        for (i in 0..3) {
-            val t = .19f + i * .19f
-            val c = spine(t)
-            val side = if (i % 2 == 0) 1f else -1f
-            val elbow = Offset(c.x + u * .018f, c.y + side * u * .060f)
-            val paw = Offset(c.x + u * .045f, c.y + side * u * .083f)
-            drawLine(deep, c, elbow, u * .014f, StrokeCap.Round)
-            drawLine(gold, c, elbow, u * .008f, StrokeCap.Round)
-            drawLine(gold, elbow, paw, u * .010f, StrokeCap.Round)
-            for (claw in -1..1) {
-                drawLine(pale, paw, Offset(paw.x + u * (.020f + claw * .010f), paw.y + side * u * .025f),
-                    u * .004f, StrokeCap.Round)
+            fun color(h: Float, saturation: Float, value: Float, alpha: Int = 255): Int {
+                return AndroidColor.HSVToColor(alpha, floatArrayOf((h % 360f + 360f) % 360f, saturation.coerceIn(0f, 1f), value.coerceIn(0f, 1f)))
             }
-        }
+            fun glow(x: Float, y: Float, radius: Float, layers: Int, baseHue: Float = hue) {
+                if (radius <= 0f) return
+                paint.style = Paint.Style.FILL
+                for (i in 0 until layers.coerceAtMost(24)) {
+                    val rr = radius + i * 1.25f
+                    paint.color = color(baseHue, .72f, .95f, (18 - i.coerceAtMost(14)).coerceAtLeast(3) * 5)
+                    canvas.drawCircle(x, y, rr, paint)
+                }
+            }
+            fun segment(sx: Float, sy: Float, px: Float, py: Float, thickness: Float) {
+                val pieces = (thickness * 4f + 1f).toInt().coerceIn(1, 12)
+                val path = Path()
+                for (i in 0 until pieces) {
+                    val b = 1f - (i + 1f) / pieces * .4f
+                    val c = .1f * b
+                    val d = (i + 1f) / pieces
+                    paint.color = color(hue, .78f, (d * 50f * thickness / bai + t * 20f).coerceIn(18f, 100f) / 100f)
+                    path.reset()
+                    path.moveTo(sx, sy)
+                    path.lineTo(sx + px * .3f - py * c, sy + py * .3f + px * c)
+                    path.lineTo(sx + px * b, sy + py * b)
+                    path.lineTo(sx + px * .3f + py * c, sy + py * .3f - px * c)
+                    path.close()
+                    canvas.drawPath(path, paint)
+                }
+            }
+            fun lightning(tx: Float, ty: Float, scale: Float) {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = max(1f, scale / 2f)
+                paint.color = color(244f, .5f, .8f, 150)
+                repeat(2) {
+                    var angle = ((tim * .013f + it * 2.4f) % (2f * PI.toFloat()))
+                    var x = tx
+                    var y = ty
+                    val path = Path()
+                    path.moveTo(x, y)
+                    repeat(50) { index ->
+                        x += cos(angle) * scale
+                        y += sin(angle) * scale
+                        path.lineTo(x, y)
+                        angle += sin(tim * .07f + index * 1.7f + it) * .45f
+                    }
+                    canvas.drawPath(path, paint)
+                }
+                paint.style = Paint.Style.FILL
+            }
 
-        // Tail fireflies and a soft wake of sparks.
-        for (i in 0..30) {
-            val t = i / 30f
-            val c = spine(.70f + t * .30f)
-            val drift = sin(p * 2.1 + i * 1.6).toFloat()
-            val alpha = (.20f + .65f * shimmer) * (1f - t * .35f)
-            drawCircle(pale.copy(alpha = alpha), u * (.002f + (1f - t) * .0035f),
-                Offset(c.x + drift * u * .040f, c.y + cos(p + i).toFloat() * u * .030f))
+            val maxNodes = 50
+            val len = 7
+            val step = (2f + t * 2f) / maxNodes
+            var r = tim / 33f - step * maxNodes
+            val points = ArrayList<Pair<Float, Float>>(maxNodes)
+            val orbit = (130f + t * 400f) * bai
+            repeat(maxNodes) { a ->
+                val b = 1f + sin(tim / 17f + a / 17f) * .3f
+                val c = (a + 1f) / maxNodes * .7f + .3f
+                val x = cos(r * 3f) * orbit * b * c + w / 2f
+                val y = sin(r * 5f) * orbit * b * c + h / 2f
+                points.add(x to y)
+                r += step
+            }
+
+            for (a in 1 until maxNodes) {
+                val b = points[a]
+                val c = points[a - 1]
+                val px = c.first - b.first
+                val py = c.second - b.second
+                val wid = (a.toFloat() / maxNodes * .7f + .3f) * bai
+                var rp = .4f + t * .1f
+                if (a == maxNodes - 1) rp = .1f
+                else if (a == maxNodes - 2) rp = .3f
+                var d = if (a > maxNodes - 10) (maxNodes - a) / 10f else 1f
+                r = atan2(py, px) + sin(a / 7f - tim / 7f) * d
+                val nx = cos(r) * 5f * bai
+                val ny = sin(r) * 5f * bai
+
+                if (a == maxNodes - 1) {
+                    lightning(b.first, b.second, max(1f, bai))
+                    glow(b.first, b.second, 20f * bai, 20, 150f)
+                    paint.color = color(150f, .6f, .7f, 190)
+                    canvas.drawCircle(b.first, b.second, 7f * bai, paint)
+                }
+
+                if (a % 13 == 3 && a < maxNodes - 10) {
+                    d = 1f + sin(tim / 5f)
+                    glow(b.first, b.second, d * 5f * wid * bai, 10)
+                    if (t == 0f) lightning(b.first, b.second, max(1f, wid * 2f * d * bai))
+                }
+
+                for (wing in 0 until len - 1) {
+                    val cAngle = rp * (len - 1 - wing)
+                    val wx = cos(r - cAngle)
+                    val wy = sin(r - cAngle)
+                    val e = (wing - len + 1f) / len * wid
+                    val x1 = b.first - ny * e
+                    val y1 = b.second + nx * e
+                    val scale = (wing + 1f) / len * .6f + .4f
+                    segment(x1, y1, wx * 120f * scale * wid, wy * 120f * scale * wid, scale * wid)
+                }
+                for (wing in 0 until len) {
+                    val cAngle = rp * (len - 1 - wing)
+                    val wx = cos(r + cAngle)
+                    val wy = sin(r + cAngle)
+                    val e = (wing - len + 1f) / len * wid
+                    val x1 = b.first + ny * e
+                    val y1 = b.second - nx * e
+                    val scale = (wing + 1f) / len * .6f + .4f
+                    segment(x1, y1, wx * 120f * scale * wid, wy * 120f * scale * wid, scale * wid)
+                }
+                if (a == maxNodes - 1) glow(b.first, b.second, 3f * bai, 12)
+            }
+
+            if (t > 0f) {
+                for (a in 0 until 120) {
+                    val x = a / 119f * w
+                    val c = 1f + sin(a / 3f) / 3f + sin(a / 7f) / 3f
+                    val b = tim / 23f * c
+                    var y = (b % 3f) - 1f
+                    y = (1f - y) * h
+                    glow(x, y, 3f * c * bai, (7f * t).toInt().coerceAtLeast(1), 22f)
+                }
+            }
+            canvas.restoreToCount(checkpoint)
         }
     }
 }
