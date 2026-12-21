@@ -383,10 +383,6 @@ fun MainScreen(
                 BottomNavItem("🚀", "加速设置", false)
             }
             }
-            // Draw the dragon above the opaque screen background; Canvas does not consume taps.
-            if (isRunning) {
-                GoldenDragonOverlay(Modifier.fillMaxSize())
-            }
         }
     }
 }
