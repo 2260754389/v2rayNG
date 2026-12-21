@@ -7,7 +7,9 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Bitmap
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.drawable.IconCompat
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
@@ -37,6 +39,18 @@ object NotificationManager {
     private const val QUERY_INTERVAL_MS = 3000L
 
     private var lastQueryTime = 0L
+
+    // Render the monochrome notification mark as a bitmap alpha mask. Some OEM
+    // notification shades fall back to the launcher icon when given this vector directly.
+    private fun notificationSmallIcon(service: Service): IconCompat {
+        val bitmap = service.getDrawable(R.drawable.ic_notification_nightglow)
+            ?.toBitmap(width = 48, height = 48, config = Bitmap.Config.ARGB_8888)
+        return if (bitmap != null) {
+            IconCompat.createWithBitmap(bitmap)
+        } else {
+            IconCompat.createWithResource(service, R.drawable.ic_notification_nightglow)
+        }
+    }
     private var mBuilder: NotificationCompat.Builder? = null
     private var speedNotificationJob: Job? = null
     private var mNotificationManager: NotificationManager? = null
@@ -94,7 +108,7 @@ object NotificationManager {
             }
 
         mBuilder = NotificationCompat.Builder(service, channelId)
-            .setSmallIcon(R.drawable.ic_notification_nightglow)
+            .setSmallIcon(notificationSmallIcon(service))
             .setLargeIcon(service.getDrawable(R.drawable.ic_notification_brand)?.toBitmap())
             .setContentTitle("夜光宝盒VPN")
             .setContentText("已连接")
@@ -184,7 +198,9 @@ object NotificationManager {
     private fun updateNotification(contentText: String?, proxyTraffic: Long, directTraffic: Long) {
         if (mBuilder != null) {
             // Keep the moon-and-star brand mark in the notification at every traffic level.
-            mBuilder?.setSmallIcon(R.drawable.ic_notification_nightglow)
+            getService()?.let { service ->
+                mBuilder?.setSmallIcon(notificationSmallIcon(service))
+            }
             mBuilder?.setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
             mBuilder?.setContentText(contentText)
             getNotificationManager()?.notify(NOTIFICATION_ID, mBuilder?.build())
