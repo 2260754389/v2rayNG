@@ -29,7 +29,7 @@ import kotlin.math.min
 
 object NotificationManager {
     // Use a fresh notification identity so Android does not keep rendering a cached legacy small icon.
-    private const val NOTIFICATION_ID = 20261220
+    private const val NOTIFICATION_ID = 20261221
     private const val NOTIFICATION_PENDING_INTENT_CONTENT = 0
     private const val NOTIFICATION_PENDING_INTENT_STOP_V2RAY = 1
     private const val NOTIFICATION_PENDING_INTENT_RESTART_V2RAY = 2
@@ -183,13 +183,8 @@ object NotificationManager {
      */
     private fun updateNotification(contentText: String?, proxyTraffic: Long, directTraffic: Long) {
         if (mBuilder != null) {
-            if (proxyTraffic < NOTIFICATION_ICON_THRESHOLD && directTraffic < NOTIFICATION_ICON_THRESHOLD) {
-                mBuilder?.setSmallIcon(R.drawable.ic_notification_nightglow)
-            } else if (proxyTraffic > directTraffic) {
-                mBuilder?.setSmallIcon(R.drawable.ic_stat_nightglow)
-            } else {
-                mBuilder?.setSmallIcon(R.drawable.ic_stat_nightglow)
-            }
+            // Keep the moon-and-star brand mark in the notification at every traffic level.
+            mBuilder?.setSmallIcon(R.drawable.ic_notification_nightglow)
             mBuilder?.setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
             mBuilder?.setContentText(contentText)
             getNotificationManager()?.notify(NOTIFICATION_ID, mBuilder?.build())
